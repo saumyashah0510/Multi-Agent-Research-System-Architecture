@@ -84,16 +84,16 @@ export default function RetryBanner({
       data-review-id={reviewId}
       role="alert"
       aria-live="polite"
-      className={`rounded-2xl border border-rose-200 bg-rose-50/70 p-5 backdrop-blur-xs text-neutral-900 shadow-xs ${className}`}
+      className={`rounded-2xl border border-rose-200 bg-rose-50/70 p-4 sm:p-5 backdrop-blur-xs text-neutral-900 shadow-xs ${className}`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Left: Status & Reassurance */}
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 min-w-0">
           <div className="p-2 rounded-xl bg-rose-100 text-[var(--status-error)] shrink-0 mt-0.5">
             <AlertCircle className="w-5 h-5" />
           </div>
-          <div>
-            <h4 className="font-semibold text-sm sm:text-base text-rose-950">
+          <div className="min-w-0">
+            <h4 className="font-semibold text-sm sm:text-base text-rose-950 break-words">
               Pipeline Execution Paused at {displayStage}
             </h4>
             <p className="text-xs sm:text-sm text-rose-800/80 mt-0.5">
@@ -104,7 +104,7 @@ export default function RetryBanner({
         </div>
 
         {/* Right: Action Button */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {errorMessage && (
             <button
               type="button"

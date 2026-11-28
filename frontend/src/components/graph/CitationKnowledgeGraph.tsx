@@ -159,14 +159,25 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     const container = canvasContainerRef.current;
     if (!container) return;
 
+    const getMinHeight = () =>
+      typeof window !== "undefined"
+        ? window.innerWidth < 640
+          ? 320
+          : window.innerWidth < 768
+          ? 400
+          : 480
+        : 480;
+
     const measure = () => {
       const rect = container.getBoundingClientRect();
       const w = Math.round(rect.width);
       const h = Math.round(rect.height);
       if (w > 0 && h > 0) {
+        const minH = getMinHeight();
         setDimensions((prev) => {
-          if (Math.abs(prev.width - w) > 2 || Math.abs(prev.height - h) > 2) {
-            return { width: w, height: Math.max(h, 480) };
+          const nextH = Math.max(h, minH);
+          if (Math.abs(prev.width - w) > 2 || Math.abs(prev.height - nextH) > 2) {
+            return { width: w, height: nextH };
           }
           return prev;
         });
@@ -180,9 +191,10 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         for (const entry of entries) {
           const { width: w, height: h } = entry.contentRect;
           if (w > 0 && h > 0) {
+            const minH = getMinHeight();
             setDimensions((prev) => {
               const rw = Math.round(w);
-              const rh = Math.round(Math.max(h, 480));
+              const rh = Math.round(Math.max(h, minH));
               if (Math.abs(prev.width - rw) > 2 || Math.abs(prev.height - rh) > 2) {
                 return { width: rw, height: rh };
               }
@@ -625,9 +637,8 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         borderColor: "var(--border-default)",
         borderRadius: "var(--radius-lg)",
         boxShadow: "var(--shadow-card)",
-        minHeight: "600px",
       }}
-      className="relative w-full border overflow-hidden flex flex-col"
+      className="relative w-full border overflow-hidden flex flex-col min-h-[420px] sm:min-h-[520px] md:min-h-[600px]"
     >
       {/* Header Bar */}
       <div
@@ -635,9 +646,9 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
           borderBottom: "1px solid var(--border-subtle)",
           backgroundColor: "var(--surface-card)",
         }}
-        className="px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3"
+        className="px-3.5 sm:px-6 py-3 sm:py-3.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3"
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div
             style={{
               backgroundColor: "var(--tint-lavender)",
@@ -648,23 +659,23 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
           >
             <Network className="w-4 h-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2
               style={{ color: "var(--text-primary)", fontFamily: "var(--font-sans)" }}
-              className="text-sm font-semibold tracking-tight"
+              className="text-sm font-semibold tracking-tight truncate"
             >
               Citation Knowledge Graph
             </h2>
             <p
               style={{ color: "var(--text-secondary)" }}
-              className="text-xs"
+              className="text-xs line-clamp-2 sm:line-clamp-none"
             >
               Interactive topology mapping thematic clusters, citations, and co-authorship
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {data && (
             <div className="flex items-center gap-2 text-xs mr-1">
               <span
@@ -743,65 +754,68 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         </div>
       </div>
 
-      {/* Main Canvas Area */}
-      <div
-        ref={canvasContainerRef}
-        style={{
-          background: "radial-gradient(ellipse at center, #FFFFFF 0%, var(--surface-page) 100%)",
-        }}
-        className="relative flex-1 min-h-[480px] flex items-center justify-center overflow-hidden"
-      >
-        {isLoading && (
-          <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)]">
-            <Loader2 className="w-6 h-6 animate-spin text-[var(--lavender-dark)]" />
-            <span className="text-xs font-medium">Constructing knowledge graph...</span>
-          </div>
-        )}
+      {/* Main Canvas + Responsive Overlays Wrapper */}
+      <div className="relative flex-1 flex flex-col min-h-0">
+        {/* Measured SVG Canvas Area */}
+        <div
+          ref={canvasContainerRef}
+          style={{
+            background: "radial-gradient(ellipse at center, #FFFFFF 0%, var(--surface-page) 100%)",
+          }}
+          className="relative flex-1 min-h-[320px] sm:min-h-[400px] md:min-h-[480px] flex items-center justify-center overflow-hidden"
+        >
+          {isLoading && (
+            <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)]">
+              <Loader2 className="w-6 h-6 animate-spin text-[var(--lavender-dark)]" />
+              <span className="text-xs font-medium">Constructing knowledge graph...</span>
+            </div>
+          )}
 
-        {error && (
-          <div
-            style={{
-              backgroundColor: "var(--surface-card)",
-              borderColor: "var(--status-error)",
-              borderRadius: "var(--radius-md)",
-            }}
-            className="flex flex-col items-center gap-2 text-[var(--status-error-text)] p-6 text-center max-w-md border shadow-sm"
-          >
-            <AlertCircle className="w-6 h-6" />
-            <p className="text-xs font-medium">{error}</p>
-          </div>
-        )}
+          {error && (
+            <div
+              style={{
+                backgroundColor: "var(--surface-card)",
+                borderColor: "var(--status-error)",
+                borderRadius: "var(--radius-md)",
+              }}
+              className="flex flex-col items-center gap-2 text-[var(--status-error-text)] p-5 sm:p-6 text-center max-w-md mx-4 border shadow-sm"
+            >
+              <AlertCircle className="w-6 h-6" />
+              <p className="text-xs font-medium break-words">{error}</p>
+            </div>
+          )}
 
-        {!isLoading && !error && (!data || data.nodes.length === 0) && (
-          <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)] p-8 text-center max-w-sm">
-            <Layers className="w-8 h-8 stroke-[1.5]" />
-            <p className="text-xs">
-              No approved papers found for this review session to construct the knowledge graph.
-            </p>
-          </div>
-        )}
+          {!isLoading && !error && (!data || data.nodes.length === 0) && (
+            <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)] p-6 sm:p-8 text-center max-w-sm">
+              <Layers className="w-8 h-8 stroke-[1.5]" />
+              <p className="text-xs">
+                No approved papers found for this review session to construct the knowledge graph.
+              </p>
+            </div>
+          )}
 
-        {!isLoading && !error && data && data.nodes.length > 0 && (
-          <>
-            {/* SVG Interactive Canvas */}
+          {!isLoading && !error && data && data.nodes.length > 0 && (
             <svg
               ref={svgRef}
               data-testid="citation-graph-canvas"
-              className="w-full h-full cursor-grab active:cursor-grabbing"
+              className="w-full h-full touch-none cursor-grab active:cursor-grabbing"
               preserveAspectRatio="xMidYMid meet"
             />
+          )}
+        </div>
 
-            {/* Selected Node Inspector Sidebar Card */}
+        {!isLoading && !error && data && data.nodes.length > 0 && (
+          <>
+            {/* Selected Node Inspector Sidebar Card: stacked below canvas on mobile, floating top-right on md+ */}
             {selectedNode && (
               <div
                 data-testid="paper-inspector-card"
                 style={{
                   backgroundColor: "rgba(255, 255, 255, 0.97)",
                   borderColor: "var(--border-default)",
-                  borderRadius: "var(--radius-md)",
                   boxShadow: "var(--shadow-container)",
                 }}
-                className="absolute top-3 sm:top-4 right-3 sm:right-4 w-72 sm:w-80 max-w-[calc(100%-1.5rem)] backdrop-blur-sm border p-4 space-y-3 text-xs z-20 animate-in fade-in duration-200"
+                className="relative md:absolute md:top-4 md:right-4 w-full md:w-80 md:max-w-[calc(100%-2rem)] backdrop-blur-sm border-t md:border rounded-none md:rounded-[var(--radius-md)] p-4 space-y-3 text-xs z-20 animate-in fade-in duration-200"
               >
                 {/* Card Header */}
                 <div className="flex items-start justify-between gap-2 pb-1 border-b border-[var(--border-subtle)]">
@@ -938,16 +952,15 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
               </div>
             )}
 
-            {/* Thematic Cluster Color Legend */}
+            {/* Thematic Cluster Color Legend: stacked below canvas on mobile, floating bottom-left on md+ */}
             {uniqueClusters.length > 0 && (
               <div
                 style={{
                   backgroundColor: "rgba(255, 255, 255, 0.95)",
                   borderColor: "var(--border-default)",
-                  borderRadius: "var(--radius-md)",
                   boxShadow: "var(--shadow-card)",
                 }}
-                className="absolute bottom-3 left-3 sm:left-4 max-w-[calc(100%-1.5rem)] sm:max-w-xl flex flex-wrap items-center gap-2 sm:gap-3 backdrop-blur-xs px-3 sm:px-3.5 py-2 border text-xs z-10"
+                className="relative md:absolute md:bottom-3 md:left-4 w-full md:w-auto md:max-w-xl flex flex-wrap items-center gap-2 sm:gap-3 backdrop-blur-xs px-3.5 py-2.5 md:py-2 border-t md:border rounded-none md:rounded-[var(--radius-md)] text-xs z-10"
               >
                 <span
                   style={{ color: "var(--text-secondary)" }}

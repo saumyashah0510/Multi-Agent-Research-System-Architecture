@@ -145,7 +145,7 @@ export default function PastReviewsView({
   return (
     <div
       style={{ maxWidth: "1080px" }}
-      className="w-full max-w-4xl mx-auto pt-8 sm:pt-12 pb-16 space-y-6 animate-in fade-in duration-300"
+      className="w-full max-w-4xl mx-auto pt-5 sm:pt-8 md:pt-12 pb-12 sm:pb-16 space-y-5 sm:space-y-6 animate-in fade-in duration-300"
     >
       {/* Header */}
       <div>
@@ -267,15 +267,17 @@ export default function PastReviewsView({
                   borderRadius: "var(--radius-lg)",
                 }}
                 className={cn(
-                  "p-5 shadow-xs hover:border-neutral-300 hover:shadow-sm transition-all flex flex-col justify-between gap-4 text-left cursor-pointer"
+                  "p-4 sm:p-5 shadow-xs hover:border-neutral-300 hover:shadow-sm transition-all flex flex-col justify-between gap-3.5 sm:gap-4 text-left cursor-pointer"
                 )}
               >
                 <div className="space-y-1.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-sans text-sm font-semibold text-neutral-900 line-clamp-1 leading-snug flex-1 min-w-0">
+                  <div className="flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-2 sm:gap-3">
+                    <h3 className="font-sans text-sm font-semibold text-neutral-900 line-clamp-2 sm:line-clamp-1 leading-snug flex-1 min-w-0">
                       {review.query}
                     </h3>
-                    {renderStatusBadge(review.status)}
+                    <div className="self-start shrink-0">
+                      {renderStatusBadge(review.status)}
+                    </div>
                   </div>
 
                   <p className="font-sans text-xs text-neutral-500">

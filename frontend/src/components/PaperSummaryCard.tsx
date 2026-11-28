@@ -110,13 +110,13 @@ export default function PaperSummaryCard({
 
           {/* Title and Direct Paper Link */}
           <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="font-serif text-sm sm:text-base md:text-lg font-bold text-[var(--color-text-primary)] tracking-compact leading-snug">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-3">
+              <h3 className="font-serif text-sm sm:text-base md:text-lg font-bold text-[var(--color-text-primary)] tracking-compact leading-snug break-words">
                 {paper.title}
               </h3>
 
               {/* Right Side: Relevance Score + Dark Blue Paper Link Icon (no "Paper" text) */}
-              <div className="flex items-center gap-2 shrink-0 -mt-0.5">
+              <div className="flex items-center gap-2 shrink-0 sm:-mt-0.5 self-start sm:self-auto">
                 {relevanceScore !== null && (
                   <span
                     style={{ borderRadius: "var(--radius-sm)" }}

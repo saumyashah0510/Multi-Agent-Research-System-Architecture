@@ -73,13 +73,13 @@ export const DownstreamProgress: React.FC<DownstreamProgressProps> = ({
   return (
     <div
       className={cn(
-        "w-full bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-5 sm:p-6 transition-all duration-300",
+        "w-full bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-4 sm:p-6 transition-all duration-300",
         className
       )}
     >
       {/* Header Bar */}
-      <div className="flex items-center justify-between pb-4 border-b border-neutral-100">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-start sm:items-center justify-between gap-3 pb-4 border-b border-neutral-100">
+        <div className="flex items-start sm:items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-full bg-[var(--color-accent)]/20 flex items-center justify-center text-[var(--color-accent-dark)] shrink-0">
             <Sparkles className="w-4 h-4" />
           </div>

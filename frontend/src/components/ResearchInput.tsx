@@ -60,7 +60,7 @@ export default function ResearchInput({
   if (isSearchingActive && query.trim()) {
     return (
       <div className="w-full flex justify-end">
-        <div className="w-full sm:w-[75%] max-w-[75%] bg-white border border-neutral-200/90 text-neutral-900 rounded-2xl rounded-tr-xs px-5 py-3.5 shadow-xs transition-all">
+        <div className="w-full sm:w-[75%] sm:max-w-[75%] bg-white border border-neutral-200/90 text-neutral-900 rounded-2xl rounded-tr-xs px-4 sm:px-5 py-3 sm:py-3.5 shadow-xs transition-all">
           <p className="font-sans text-sm sm:text-base leading-relaxed text-neutral-900 whitespace-pre-wrap break-words">
             {query}
           </p>
@@ -78,7 +78,7 @@ export default function ResearchInput({
         boxShadow: "var(--shadow-container)",
       }}
       className={cn(
-        "w-full border border-neutral-200/90 px-5 sm:px-6 py-3.5 sm:py-4 transition-all hover:shadow-[var(--shadow-container-hover)] flex items-center justify-between gap-4",
+        "w-full border border-neutral-200/90 px-3.5 sm:px-6 py-3 sm:py-4 transition-all hover:shadow-[var(--shadow-container-hover)] flex items-center justify-between gap-2.5 sm:gap-4",
         className
       )}
     >

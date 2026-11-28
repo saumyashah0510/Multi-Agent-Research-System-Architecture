@@ -53,7 +53,7 @@ export default function PaperGrid({
   return (
     <div className={cn("w-full space-y-5 animate-in fade-in duration-300", className)}>
       {/* Main Candidate Papers Card Container */}
-      <div className="w-full bg-white rounded-2xl border border-neutral-200/80 shadow-xs p-5 sm:p-7 space-y-6">
+      <div className="w-full bg-white rounded-2xl border border-neutral-200/80 shadow-xs p-4 sm:p-6 md:p-7 space-y-5 sm:space-y-6">
         {/* Header: Section Title + Topic Subheading + Selected Count Badge */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-100">
           <div className="min-w-0">
@@ -159,7 +159,7 @@ export default function PaperGrid({
 
         {/* Action Footer for Selected Papers */}
         {showActions && (onProceed || onFindMore) && (
-          <div className="pt-4 border-t border-neutral-100 flex items-center justify-center gap-3 sm:gap-4">
+          <div className="pt-4 border-t border-neutral-100 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-4">
             {onFindMore && (
               <button
                 type="button"
@@ -167,7 +167,7 @@ export default function PaperGrid({
                 disabled={isFindingMore || isProceeding}
                 style={{ borderRadius: "var(--radius-sm)" }}
                 className={cn(
-                  "px-4 py-2.5 text-sm font-semibold tracking-compact border border-neutral-200 transition-all shadow-xs flex items-center justify-center gap-2",
+                  "w-full sm:w-auto px-4 py-2.5 text-sm font-semibold tracking-compact border border-neutral-200 transition-all shadow-xs flex items-center justify-center gap-2",
                   isFindingMore || isProceeding
                     ? "bg-neutral-100 text-neutral-400 cursor-not-allowed"
                     : "text-neutral-700 bg-white hover:bg-neutral-50 hover:text-neutral-900 cursor-pointer active:scale-95"
@@ -194,7 +194,7 @@ export default function PaperGrid({
                 onClick={onProceed}
                 style={{ borderRadius: "var(--radius-sm)" }}
                 className={cn(
-                  "px-6 py-2.5 text-sm font-semibold tracking-compact transition-all shadow-sm flex items-center justify-center gap-2",
+                  "w-full sm:w-auto px-5 sm:px-6 py-2.5 text-sm font-semibold tracking-compact transition-all shadow-sm flex items-center justify-center gap-2",
                   isProceeding
                     ? "bg-neutral-200 text-neutral-400 cursor-not-allowed"
                     : selectedCount > 0

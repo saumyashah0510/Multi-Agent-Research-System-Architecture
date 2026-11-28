@@ -7,7 +7,7 @@ import Footer from "../components/Footer";
 export default function Home() {
   return (
     <div
-      className="min-h-screen flex flex-col font-sans-ui"
+      className="min-h-dvh flex flex-col font-sans-ui"
       style={{
         background: "var(--gradient-hero-bg)",
       }}
@@ -20,18 +20,18 @@ export default function Home() {
 
       {/* Main Content Area */}
       <main
-        className="relative z-10 w-full max-w-[var(--container-max-width)] mx-auto px-6 md:px-12 pt-10 md:pt-14 pb-0 flex flex-col items-center"
+        className="relative z-10 w-full max-w-[var(--container-max-width)] mx-auto px-4 sm:px-6 md:px-12 pt-8 sm:pt-10 md:pt-14 pb-0 flex flex-col items-center"
         aria-label="How Scholaris Works"
       >
         {/* Feature Narrative Cards */}
         <HowItWorksSection />
 
         {/* Closing CTA */}
-        <div className="w-full flex flex-col items-center justify-center pt-12 md:pt-16 pb-4 md:pb-6 text-center">
+        <div className="w-full flex flex-col items-center justify-center pt-10 sm:pt-12 md:pt-16 pb-4 md:pb-6 text-center">
           <Button
             to="/dashboard"
             ariaLabel="Get Started Now — navigate to dashboard"
-            className="text-base sm:text-lg px-8 py-3.5 sm:py-4 font-semibold tracking-compact rounded-lg shadow-lg shadow-black/25 hover:shadow-xl hover:shadow-black/35"
+            className="w-full sm:w-auto text-base sm:text-lg px-6 sm:px-8 py-3.5 sm:py-4 font-semibold tracking-compact rounded-lg shadow-lg shadow-black/25 hover:shadow-xl hover:shadow-black/35"
           >
             Get Started Now →
           </Button>

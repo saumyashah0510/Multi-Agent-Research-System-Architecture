@@ -175,8 +175,8 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
         className="w-full bg-white rounded-2xl border border-neutral-200/80 shadow-xs overflow-hidden transition-all duration-200 animate-in fade-in"
       >
         {/* Top Header Row: Status, Title, Matching Completed Pill, and View Details Toggle with proper spacing */}
-        <div className="px-5 sm:px-7 py-4 sm:py-4.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 sm:gap-4">
+        <div className="px-4 sm:px-7 py-4 sm:py-4.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <CircleCheck className="w-6 h-6 sm:w-7 sm:h-7 text-[var(--color-success)] stroke-[2.2] shrink-0" />
 
             <div>
@@ -198,7 +198,7 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
           </div>
 
           {/* Action Buttons: Find More Papers & Toggle details with proper spacing */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
             {onFindMore && (
               <button
                 type="button"

@@ -88,7 +88,7 @@ export const MethodologyMatrix: React.FC<MethodologyMatrixProps> = ({
 
   return (
     <div
-      className={`w-full bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-5 sm:p-6 space-y-4 ${className}`}
+      className={`w-full bg-white rounded-2xl border border-neutral-200/90 shadow-xs p-4 sm:p-6 space-y-4 ${className}`}
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-3 pb-3 border-b border-neutral-100">
@@ -106,8 +106,98 @@ export const MethodologyMatrix: React.FC<MethodologyMatrixProps> = ({
         </div>
       </div>
 
-      {/* Responsive Comparison Table with Horizontal Scroll Support */}
-      <div className="overflow-x-auto -mx-5 sm:mx-0 px-5 sm:px-0">
+      {/* Mobile Stacked Card Layout (< 768px) */}
+      <div className="md:hidden space-y-3">
+        {safeMatrix.length > 0 ? (
+          safeMatrix.map((item, idx) => (
+            <div
+              key={idx}
+              className="rounded-xl border border-neutral-200/80 bg-neutral-50/40 p-4 space-y-3"
+            >
+              <h4 className="font-serif text-sm font-bold text-neutral-900 pb-2 border-b border-neutral-200/70">
+                {item.method_name}
+              </h4>
+
+              {/* Papers Applied */}
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block mb-1">
+                  Papers Applied
+                </span>
+                {item.papers_used && item.papers_used.length > 0 ? (
+                  <ul className="space-y-1">
+                    {item.papers_used.map((paper, pIdx) => (
+                      <li key={pIdx} className="flex items-start gap-2">
+                        <span
+                          aria-hidden="true"
+                          className="w-1.5 h-1.5 rounded-full bg-neutral-400 shrink-0 mt-1.5"
+                        />
+                        <a
+                          href={findReferenceHref(paper, references)}
+                          className="text-xs font-medium text-neutral-700 underline decoration-neutral-300 underline-offset-2 hover:text-neutral-950 leading-snug break-words"
+                        >
+                          {paper}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="text-neutral-400 text-xs italic">Not specified</span>
+                )}
+              </div>
+
+              {/* Advantages */}
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-600 mb-1">
+                  <CircleCheck className="w-3.5 h-3.5 text-[var(--color-success)]" />
+                  <span>Advantages</span>
+                </span>
+                {item.strengths && item.strengths.length > 0 ? (
+                  <ul className="space-y-1">
+                    {item.strengths.map((str, sIdx) => (
+                      <li key={sIdx} className="flex items-start gap-2 text-xs leading-snug text-neutral-700">
+                        <CircleCheck className="w-3.5 h-3.5 text-[var(--color-success)] shrink-0 mt-0.5 stroke-[2.2]" />
+                        <span className="break-words">{str}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="text-neutral-400 text-xs italic block">No strengths listed</span>
+                )}
+              </div>
+
+              {/* Known Limitations */}
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-600 mb-1">
+                  <AlertCircle className="w-3.5 h-3.5 text-[var(--status-warning)]" />
+                  <span>Known Limitations</span>
+                </span>
+                {item.limitations && item.limitations.length > 0 ? (
+                  <ul className="space-y-1">
+                    {item.limitations.map((lim, lIdx) => (
+                      <li key={lIdx} className="flex items-start gap-2 text-xs leading-snug text-neutral-600">
+                        <AlertCircle className="w-3.5 h-3.5 text-[var(--status-warning)] shrink-0 mt-0.5 stroke-[2.2]" />
+                        <span className="break-words">{lim}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <span className="text-neutral-400 text-xs italic block">No limitations listed</span>
+                )}
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="py-8 text-center text-neutral-400 space-y-1">
+            <p className="font-medium text-neutral-600 text-sm">No methodology matrix available</p>
+            <p className="text-xs text-neutral-400">
+              Methodology comparisons will appear here once Agent 07 finishes analyzing approved literature.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Responsive Comparison Table with Horizontal Scroll Support (>= 768px) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full min-w-[760px] text-left text-xs border-collapse">
           <thead>
             <tr className="bg-neutral-50 text-neutral-600 uppercase tracking-wider text-xs border-b border-neutral-200">

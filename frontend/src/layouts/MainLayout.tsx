@@ -22,7 +22,7 @@ export default function MainLayout() {
       id="main-layout"
       className={cn(
         "flex flex-col font-sans-ui text-neutral-900",
-        isChatWorkspace ? "h-screen max-h-screen overflow-hidden" : "min-h-screen"
+        isChatWorkspace ? "h-dvh max-h-dvh overflow-hidden" : "min-h-dvh"
       )}
       style={{
         backgroundColor: "var(--color-surface)",

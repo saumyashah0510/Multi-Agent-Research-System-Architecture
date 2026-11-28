@@ -476,10 +476,10 @@ export default function Dashboard() {
       id="dashboard-page"
       style={!isChatDetailView ? { maxWidth: "1080px" } : undefined}
       className={cn(
-        "w-full mx-auto flex flex-col items-center px-4 sm:px-6",
+        "w-full mx-auto flex flex-col items-center px-3 sm:px-6",
         isChatDetailView
           ? "max-w-7xl h-full flex-1 min-h-0 overflow-hidden pt-1 pb-2 sm:pt-1.5 sm:pb-2.5"
-          : "max-w-4xl min-h-[calc(100vh-3.75rem)] pb-16"
+          : "max-w-4xl min-h-[calc(100dvh-3.75rem)] pb-12 sm:pb-16"
       )}
     >
       {isChatDetailView ? (
@@ -607,14 +607,14 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16, transition: { duration: 0.25, ease: "easeInOut" } }}
               transition={{ duration: 0.3 }}
-              className="w-full flex-1 flex flex-col items-center justify-start pt-[16vh] sm:pt-[18vh] pb-16"
+              className="w-full flex-1 flex flex-col items-center justify-start pt-[8dvh] sm:pt-[14dvh] md:pt-[16dvh] pb-10 sm:pb-16"
             >
               {/* Welcome Headline */}
-              <div className="text-center max-w-3xl mx-auto px-4 flex flex-col items-center mb-16 sm:mb-24">
+              <div className="text-center max-w-3xl mx-auto px-2 sm:px-4 flex flex-col items-center mb-8 sm:mb-14 md:mb-20">
                 <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-normal text-neutral-900 tracking-tight leading-none">
                   Welcome,
                 </h1>
-                <p className="font-serif text-2xl sm:text-3xl md:text-4xl font-normal text-neutral-800 tracking-tight leading-none mt-2 sm:mt-3">
+                <p className="font-serif text-xl sm:text-3xl md:text-4xl font-normal text-neutral-800 tracking-tight leading-snug mt-2 sm:mt-3">
                   What are you curious about?
                 </p>
               </div>
