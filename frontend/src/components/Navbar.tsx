@@ -229,7 +229,7 @@ export default function Navbar() {
                   boxShadow: "var(--shadow-2xs)",
                 }}
                 className={cn(
-                  "w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center transition-all cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2",
+                  "w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center transition-all cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2",
                   isMenuOpen
                     ? "ring-2 ring-neutral-900/10 border-neutral-400"
                     : "hover:bg-[var(--surface-muted)] hover:border-neutral-300"
@@ -347,7 +347,7 @@ export default function Navbar() {
                 border: "1px solid var(--border-default)",
                 color: "var(--text-primary)",
               }}
-              className="md:hidden w-8 h-8 flex items-center justify-center hover:bg-[var(--surface-muted)] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-black"
+              className="md:hidden w-10 h-10 flex items-center justify-center hover:bg-[var(--surface-muted)] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-black"
             >
               {isMobileNavOpen ? (
                 <X className="w-4 h-4" aria-hidden="true" />

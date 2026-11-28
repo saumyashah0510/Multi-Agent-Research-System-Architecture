@@ -100,7 +100,7 @@ export default function ResearchInput({
         aria-label="Start Research"
         style={{ borderRadius: "var(--radius-sm)" }}
         className={cn(
-          "w-10 h-10 bg-black text-white flex items-center justify-center transition-all shadow-sm shrink-0 cursor-pointer self-center",
+          "w-11 h-11 sm:w-10 sm:h-10 bg-black text-white flex items-center justify-center transition-all shadow-sm shrink-0 cursor-pointer self-center",
           "hover:bg-neutral-800 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         )}
       >

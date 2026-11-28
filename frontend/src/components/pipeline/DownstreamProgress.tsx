@@ -132,8 +132,9 @@ export const DownstreamProgress: React.FC<DownstreamProgressProps> = ({
 
         {/* Collapse Toggle */}
         <button
+          type="button"
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer shrink-0"
+          className="p-2.5 sm:p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors cursor-pointer shrink-0"
           aria-expanded={!isCollapsed}
           aria-label={isCollapsed ? "Expand pipeline" : "Collapse pipeline"}
         >

@@ -197,7 +197,12 @@ export const MethodologyMatrix: React.FC<MethodologyMatrixProps> = ({
       </div>
 
       {/* Responsive Comparison Table with Horizontal Scroll Support (>= 768px) */}
-      <div className="hidden md:block overflow-x-auto">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Comparative methodology matrix table"
+        className="hidden md:block overflow-x-auto focus-visible:outline-2 focus-visible:outline-black rounded-lg"
+      >
         <table className="w-full min-w-[760px] text-left text-xs border-collapse">
           <thead>
             <tr className="bg-neutral-50 text-neutral-600 uppercase tracking-wider text-xs border-b border-neutral-200">

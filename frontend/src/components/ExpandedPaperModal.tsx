@@ -190,7 +190,7 @@ export default function ExpandedPaperModal({
             onClick={onClose}
             aria-label="Close details"
             style={{ borderRadius: "var(--radius-sm)" }}
-            className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 border border-neutral-200 transition-colors cursor-pointer"
+            className="p-2.5 sm:p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 border border-neutral-200 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -200,7 +200,7 @@ export default function ExpandedPaperModal({
         <div className="pb-3 border-b border-[var(--border-subtle)]">
           <h2
             id="paper-modal-title"
-            className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-text-primary)] leading-tight tracking-compact"
+            className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-text-primary)] leading-tight tracking-compact break-words"
           >
             {paper.title}
           </h2>

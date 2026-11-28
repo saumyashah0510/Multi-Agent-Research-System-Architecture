@@ -63,10 +63,34 @@ body {
   background-color: var(--color-surface);
   color: var(--color-text-primary);
   line-height: var(--line-height-body, 1.15);
+  overflow-wrap: break-word;
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p, li {
+  text-wrap: pretty;
+}
+
+@media (pointer: coarse) {
+  :where(button, [role="button"], nav a) {
+    min-block-size: 40px;
+  }
 }
 
 .font-serif,

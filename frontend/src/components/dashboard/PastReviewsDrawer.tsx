@@ -147,17 +147,22 @@ export const PastReviewsDrawer: React.FC<PastReviewsDrawerProps> = ({ isOpen, on
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               <button
+                type="button"
                 onClick={loadPastReviews}
                 title="Refresh reviews"
-                className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+                aria-label="Refresh reviews"
+                className="p-2.5 sm:p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
               </button>
               <button
+                type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+                title="Close review history"
+                aria-label="Close review history"
+                className="p-2.5 sm:p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

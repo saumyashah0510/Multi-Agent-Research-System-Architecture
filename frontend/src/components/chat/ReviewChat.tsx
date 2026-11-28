@@ -180,7 +180,7 @@ export const CitationChip: React.FC<CitationChipProps> = ({ citation, index }) =
   );
 };
 
-const TABLET_BREAKPOINT_QUERY = "(max-width: 768px)";
+const TABLET_BREAKPOINT_QUERY = "(max-width: 820px), (max-height: 500px)";
 
 export const ReviewChat: React.FC<ReviewChatProps> = ({
   reviewId,
@@ -264,6 +264,16 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
       }
     };
   }, []);
+
+  // Dismiss mobile chat sidebar on Escape key
+  useEffect(() => {
+    if (!isMobile || isSidebarCollapsed) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsSidebarCollapsed(true);
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isMobile, isSidebarCollapsed]);
 
   // Load past chat sessions for sidebar
   useEffect(() => {
@@ -955,13 +965,13 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
               }}
               placeholder="Ask a follow-up about your selected papers..."
               disabled={isLoading}
-              className="w-full bg-transparent text-sm sm:text-sm text-[var(--text-primary)] placeholder:text-neutral-400 focus:outline-none py-1.5"
+              className="w-full bg-transparent text-base sm:text-sm text-[var(--text-primary)] placeholder:text-neutral-400 focus:outline-none py-1.5"
             />
             <button
               type="submit"
               disabled={!inputQuery.trim() || isLoading}
               style={{ borderRadius: "var(--radius-sm)" }}
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded bg-neutral-900 text-white flex items-center justify-center hover:bg-black transition-colors disabled:opacity-30 disabled:cursor-not-allowed shrink-0 cursor-pointer shadow-xs"
+              className="w-10 h-10 sm:w-8 sm:h-8 rounded bg-neutral-900 text-white flex items-center justify-center hover:bg-black transition-colors disabled:opacity-30 disabled:cursor-not-allowed shrink-0 cursor-pointer shadow-xs"
               aria-label="Send message"
             >
               {isLoading ? (
@@ -971,7 +981,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
               )}
             </button>
           </form>
-          <p className="text-[11px] font-sans text-neutral-400 text-center mt-2 select-none">
+          <p className="text-[11px] font-sans text-neutral-400 text-center mt-2 select-none [@media(max-height:500px)]:hidden">
             Scholaris can make mistakes. Open the cited papers to verify important claims.
           </p>
         </footer>

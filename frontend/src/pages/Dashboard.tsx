@@ -547,7 +547,7 @@ export default function Dashboard() {
               <span>Back to past reviews</span>
             </button>
 
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-neutral-900 tracking-compact">
+            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-neutral-900 tracking-compact break-words">
               Topic: {activeQuery || "Literature Review"}
             </h1>
           </div>
@@ -607,10 +607,10 @@ export default function Dashboard() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16, transition: { duration: 0.25, ease: "easeInOut" } }}
               transition={{ duration: 0.3 }}
-              className="w-full flex-1 flex flex-col items-center justify-start pt-[8dvh] sm:pt-[14dvh] md:pt-[16dvh] pb-10 sm:pb-16"
+              className="w-full flex-1 flex flex-col items-center justify-start pt-[8dvh] sm:pt-[14dvh] md:pt-[16dvh] [@media(max-height:540px)]:pt-4 pb-10 sm:pb-16"
             >
               {/* Welcome Headline */}
-              <div className="text-center max-w-3xl mx-auto px-2 sm:px-4 flex flex-col items-center mb-8 sm:mb-14 md:mb-20">
+              <div className="text-center max-w-3xl mx-auto px-2 sm:px-4 flex flex-col items-center mb-8 sm:mb-14 md:mb-20 [@media(max-height:540px)]:mb-5">
                 <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl font-normal text-neutral-900 tracking-tight leading-none">
                   Welcome,
                 </h1>

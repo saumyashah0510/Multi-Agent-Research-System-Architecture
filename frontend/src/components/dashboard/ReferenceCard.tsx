@@ -57,7 +57,7 @@ export default function ReferenceCard({ reference, index }: ReferenceCardProps) 
             borderRadius: "var(--radius-sm)",
             color: "var(--text-secondary)",
           }}
-          className="w-8 h-8 inline-flex items-center justify-center transition-colors shrink-0 shadow-2xs hover:bg-[var(--tint-sky)] hover:text-[var(--sky-dark)] hover:border-[var(--sky-dark)] cursor-pointer"
+          className="w-10 h-10 sm:w-8 sm:h-8 inline-flex items-center justify-center transition-colors shrink-0 shadow-2xs hover:bg-[var(--tint-sky)] hover:text-[var(--sky-dark)] hover:border-[var(--sky-dark)] cursor-pointer"
         >
           <FiExternalLink className="w-3.5 h-3.5 stroke-[2]" />
         </a>

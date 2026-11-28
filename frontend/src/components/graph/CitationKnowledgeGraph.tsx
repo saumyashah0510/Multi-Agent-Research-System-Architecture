@@ -159,14 +159,13 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     const container = canvasContainerRef.current;
     if (!container) return;
 
-    const getMinHeight = () =>
-      typeof window !== "undefined"
-        ? window.innerWidth < 640
-          ? 320
-          : window.innerWidth < 768
-          ? 400
-          : 480
-        : 480;
+    const getMinHeight = () => {
+      if (typeof window === "undefined") return 480;
+      if (window.innerHeight < 520) return Math.max(240, window.innerHeight - 130);
+      if (window.innerWidth < 640) return 320;
+      if (window.innerWidth < 768) return 400;
+      return 480;
+    };
 
     const measure = () => {
       const rect = container.getBoundingClientRect();
@@ -638,7 +637,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         borderRadius: "var(--radius-lg)",
         boxShadow: "var(--shadow-card)",
       }}
-      className="relative w-full border overflow-hidden flex flex-col min-h-[420px] sm:min-h-[520px] md:min-h-[600px]"
+      className="relative w-full border overflow-hidden flex flex-col min-h-[420px] sm:min-h-[520px] md:min-h-[600px] [@media(max-height:520px)]:min-h-[280px]"
     >
       {/* Header Bar */}
       <div
@@ -718,7 +717,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
               type="button"
               onClick={handleZoomIn}
               style={{ color: "var(--text-secondary)" }}
-              className="p-1.5 hover:bg-[var(--tint-sky)]/50 hover:text-[var(--sky-dark)] transition-colors cursor-pointer"
+              className="p-2.5 sm:p-1.5 hover:bg-[var(--tint-sky)]/50 hover:text-[var(--sky-dark)] transition-colors cursor-pointer"
               title="Zoom In"
               aria-label="Zoom In"
             >
@@ -731,7 +730,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                 color: "var(--text-secondary)",
                 borderLeft: "1px solid var(--border-default)",
               }}
-              className="p-1.5 hover:bg-[var(--tint-sky)]/50 hover:text-[var(--sky-dark)] transition-colors cursor-pointer"
+              className="p-2.5 sm:p-1.5 hover:bg-[var(--tint-sky)]/50 hover:text-[var(--sky-dark)] transition-colors cursor-pointer"
               title="Zoom Out"
               aria-label="Zoom Out"
             >
@@ -744,7 +743,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                 color: "var(--text-secondary)",
                 borderLeft: "1px solid var(--border-default)",
               }}
-              className="p-1.5 hover:bg-[var(--tint-sky)]/50 hover:text-[var(--sky-dark)] transition-colors cursor-pointer"
+              className="p-2.5 sm:p-1.5 hover:bg-[var(--tint-sky)]/50 hover:text-[var(--sky-dark)] transition-colors cursor-pointer"
               title="Reset Zoom"
               aria-label="Reset Zoom"
             >
@@ -759,10 +758,12 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         {/* Measured SVG Canvas Area */}
         <div
           ref={canvasContainerRef}
+          role="region"
+          aria-label="Interactive citation knowledge graph canvas"
           style={{
             background: "radial-gradient(ellipse at center, #FFFFFF 0%, var(--surface-page) 100%)",
           }}
-          className="relative flex-1 min-h-[320px] sm:min-h-[400px] md:min-h-[480px] flex items-center justify-center overflow-hidden"
+          className="relative flex-1 min-h-[320px] sm:min-h-[400px] md:min-h-[480px] [@media(max-height:520px)]:min-h-[240px] flex items-center justify-center overflow-hidden"
         >
           {isLoading && (
             <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)]">
@@ -815,7 +816,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                   borderColor: "var(--border-default)",
                   boxShadow: "var(--shadow-container)",
                 }}
-                className="relative md:absolute md:top-4 md:right-4 w-full md:w-80 md:max-w-[calc(100%-2rem)] backdrop-blur-sm border-t md:border rounded-none md:rounded-[var(--radius-md)] p-4 space-y-3 text-xs z-20 animate-in fade-in duration-200"
+                className="relative md:absolute md:top-4 md:right-4 w-full md:w-80 md:max-w-[calc(100%-2rem)] md:max-h-[calc(100%-2rem)] md:overflow-y-auto backdrop-blur-sm border-t md:border rounded-none md:rounded-[var(--radius-md)] p-4 space-y-3 text-xs z-20 animate-in fade-in duration-200"
               >
                 {/* Card Header */}
                 <div className="flex items-start justify-between gap-2 pb-1 border-b border-[var(--border-subtle)]">
@@ -859,7 +860,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                         borderRadius: "var(--radius-sm)",
                         color: "var(--text-secondary)",
                       }}
-                      className="p-1 hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                      className="p-2 sm:p-1 hover:bg-[var(--surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
                       title="Close Inspector"
                       aria-label="Close Inspector"
                     >

@@ -97,7 +97,7 @@ export default function PaperSummaryCard({
               e.stopPropagation();
               onToggleSelect?.(paper.id);
             }}
-            className="mt-0.5 shrink-0 cursor-pointer focus:outline-none"
+            className="p-2 -m-2 mt-0 sm:mt-0.5 shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-black rounded-md"
           >
             {isSelected ? (
               <div className="w-5 h-5 rounded-[var(--radius-sm)] bg-[var(--color-success)] flex items-center justify-center text-white shadow-xs">
@@ -140,7 +140,7 @@ export default function PaperSummaryCard({
                     borderRadius: "var(--radius-sm)",
                     color: "var(--text-secondary)",
                   }}
-                  className="w-8 h-8 inline-flex items-center justify-center transition-colors shrink-0 shadow-2xs hover:bg-[var(--tint-sky)] hover:text-[var(--sky-dark)] hover:border-[var(--sky-dark)] cursor-pointer"
+                  className="w-10 h-10 sm:w-8 sm:h-8 inline-flex items-center justify-center transition-colors shrink-0 shadow-2xs hover:bg-[var(--tint-sky)] hover:text-[var(--sky-dark)] hover:border-[var(--sky-dark)] cursor-pointer"
                 >
                   <FiExternalLink className="w-3.5 h-3.5 stroke-[2]" />
                 </a>

@@ -164,7 +164,7 @@ export const SynthesisReportViewer: React.FC<SynthesisReportViewerProps> = ({
             onClick={() => scrollToSection(sec.id)}
             style={{ borderRadius: "var(--radius-sm)" }}
             className={cn(
-              "px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none border",
+              "px-3 py-2 sm:py-1.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none border",
               activeSection === sec.id
                 ? "bg-neutral-900 text-white border-neutral-900 shadow-2xs"
                 : "bg-[var(--surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)] border-[var(--border-default)]"
@@ -259,7 +259,7 @@ export const SynthesisReportViewer: React.FC<SynthesisReportViewerProps> = ({
                 <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-800 border border-amber-200/80 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                   {gIdx + 1}
                 </span>
-                <span className="leading-relaxed">{gap}</span>
+                <span className="leading-relaxed min-w-0 flex-1 break-words">{gap}</span>
               </li>
             ))}
           </ul>
