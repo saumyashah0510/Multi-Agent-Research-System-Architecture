@@ -7,6 +7,7 @@ import PaperGrid from "../components/dashboard/paper-grid";
 import PastReviewsView, { type TargetSection } from "../components/dashboard/PastReviewsView";
 import { type PaperSummary } from "../components/PaperSummaryCard";
 import { createReviewTask, submitHumanDecision, getReviewStatus, retryReviewPipeline } from "../lib/api";
+import { DEV_MOCK_PAPERS, isDevAuthBypassEnabled } from "../lib/devMockData";
 import ResearchProgress from "../components/pipeline/ResearchProgress";
 import useReviewWebSocket, { normalizePaper } from "../hooks/useReviewWebSocket";
 import { type ReviewHistoryItem } from "../types";
@@ -95,6 +96,16 @@ export default function Dashboard() {
     if (!reviewId) return;
 
     let isActive = true;
+    // Temporary development-only mock papers when inspecting Papers view locally without backend
+    if (isDevAuthBypassEnabled() && reviewId === "dev-preview-papers") {
+      setActiveQuery("Autonomous Multi-Agent Orchestration for Systematic Literature Reviews");
+      setPapers(DEV_MOCK_PAPERS);
+      setSelectedPaperIds(DEV_MOCK_PAPERS.filter((p) => p.isSelected !== false).map((p) => p.id));
+      setIsPipelineDone(true);
+      setIsLoadingReview(false);
+      return;
+    }
+
     setIsLoadingReview(true);
     if (typeof window !== "undefined") {
       localStorage.setItem("scholaris_active_review_id", reviewId);
@@ -129,6 +140,13 @@ export default function Dashboard() {
       })
       .catch((err) => {
         if (!isActive) return;
+        if (isDevAuthBypassEnabled()) {
+          setActiveQuery("Autonomous Multi-Agent Orchestration for Systematic Literature Reviews");
+          setPapers(DEV_MOCK_PAPERS);
+          setSelectedPaperIds(DEV_MOCK_PAPERS.filter((p) => p.isSelected !== false).map((p) => p.id));
+          setIsPipelineDone(true);
+          return;
+        }
         console.debug("Could not restore past review status from REST API:", err);
       })
       .finally(() => {

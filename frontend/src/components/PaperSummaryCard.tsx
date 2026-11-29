@@ -110,13 +110,13 @@ export default function PaperSummaryCard({
 
           {/* Title and Direct Paper Link */}
           <div className="flex-1 min-w-0">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-3">
-              <h3 className="font-serif text-sm sm:text-base md:text-lg font-bold text-[var(--color-text-primary)] tracking-compact leading-snug break-words">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
+              <h3 className="font-serif text-sm sm:text-base md:text-lg font-bold text-[var(--color-text-primary)] tracking-compact leading-snug break-words min-w-0">
                 {paper.title}
               </h3>
 
-              {/* Right Side: Relevance Score + Dark Blue Paper Link Icon (no "Paper" text) */}
-              <div className="flex items-center gap-2 shrink-0 sm:-mt-0.5 self-start sm:self-auto">
+              {/* Mobile Action Row / Desktop Top-Right Actions: Relevance Score + External Paper Link */}
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0 sm:-mt-0.5">
                 {relevanceScore !== null && (
                   <span
                     style={{ borderRadius: "var(--radius-sm)" }}
@@ -140,9 +140,10 @@ export default function PaperSummaryCard({
                     borderRadius: "var(--radius-sm)",
                     color: "var(--text-secondary)",
                   }}
-                  className="w-10 h-10 sm:w-8 sm:h-8 inline-flex items-center justify-center transition-colors shrink-0 shadow-2xs hover:bg-[var(--tint-sky)] hover:text-[var(--sky-dark)] hover:border-[var(--sky-dark)] cursor-pointer"
+                  className="ml-auto sm:ml-0 min-h-[36px] sm:min-h-0 px-2.5 py-1.5 sm:p-0 sm:w-8 sm:h-8 inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors shrink-0 shadow-2xs hover:bg-[var(--tint-sky)] hover:text-[var(--sky-dark)] hover:border-[var(--sky-dark)] cursor-pointer"
                 >
-                  <FiExternalLink className="w-3.5 h-3.5 stroke-[2]" />
+                  <span className="sm:hidden">View Paper</span>
+                  <FiExternalLink className="w-3.5 h-3.5 stroke-[2] shrink-0" />
                 </a>
               </div>
             </div>

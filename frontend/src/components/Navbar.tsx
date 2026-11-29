@@ -161,42 +161,42 @@ export default function Navbar() {
       )}
     >
       <nav
-        className="w-full max-w-[var(--container-max-width)] mx-auto px-4 sm:px-6 md:px-12 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4"
+        className="w-full max-w-[var(--container-max-width)] mx-auto px-4 sm:px-6 md:px-10 lg:px-12 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6"
         aria-label="Main Navigation"
       >
         {/* Brand / Logo */}
         <Link
           to="/"
-          className="inline-flex items-center gap-2 sm:gap-2.5 text-black no-underline select-none outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 rounded-md shrink-0"
+          className="inline-flex items-center gap-2 sm:gap-2.5 text-[var(--color-text-primary)] no-underline select-none outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 rounded-md shrink-0"
         >
           <img
             src={scholarisLogo}
             alt="Scholaris Logo Emblem"
-            className="w-7 h-7 sm:w-8 sm:h-8 object-contain"
+            className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 object-contain"
           />
           <span
-            className="font-sans-ui font-bold text-lg sm:text-2xl tracking-compact text-black"
+            className="font-sans-ui font-bold text-lg sm:text-xl md:text-2xl tracking-compact text-[var(--color-text-primary)]"
             style={{ letterSpacing: "-0.04em" }}
           >
             Scholaris
           </span>
         </Link>
 
-        {/* All Other Pages: Desktop & Tablet Inline Nav Links */}
+        {/* All Other Pages: Flexible Inline Nav Links (>= 640px) */}
         {!isHome && (
-          <div className="hidden md:flex items-center gap-2 sm:gap-3 md:gap-4 min-w-0">
-            <ul className="flex items-center gap-1 sm:gap-1.5 py-0.5 list-none m-0 p-0">
+          <div className="hidden sm:flex flex-1 items-center justify-center min-w-0 px-1 sm:px-2">
+            <ul className="flex items-center justify-center gap-1 sm:gap-1.5 md:gap-2.5 lg:gap-4 py-0.5 list-none m-0 p-0 max-w-full">
               {navLinks.map((link) => (
-                <li key={link.name}>
+                <li key={link.name} className="shrink-0">
                   <Link
                     to={link.href}
                     aria-current={link.isActive ? "page" : undefined}
                     style={{ borderRadius: "var(--radius-sm)" }}
                     className={cn(
-                      "px-3 sm:px-3.5 py-1.5 text-sm sm:text-base tracking-compact transition-all duration-150 no-underline shrink-0 select-none inline-block",
+                      "px-2.5 sm:px-3 md:px-3.5 lg:px-4 py-1.5 text-sm md:text-base tracking-compact transition-all duration-150 no-underline shrink-0 select-none inline-flex items-center justify-center whitespace-nowrap",
                       link.isActive
-                        ? "bg-white text-black font-semibold shadow-xs border border-black/10"
-                        : "text-neutral-700 hover:text-black hover:bg-black/5 font-medium"
+                        ? "bg-[var(--surface-card)] text-[var(--color-text-primary)] font-semibold shadow-xs border border-black/10"
+                        : "text-[var(--text-secondary)] hover:text-[var(--color-text-primary)] hover:bg-black/5 font-medium"
                     )}
                   >
                     {link.name}
@@ -347,7 +347,7 @@ export default function Navbar() {
                 border: "1px solid var(--border-default)",
                 color: "var(--text-primary)",
               }}
-              className="md:hidden w-10 h-10 flex items-center justify-center hover:bg-[var(--surface-muted)] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-black"
+              className="sm:hidden w-10 h-10 flex items-center justify-center hover:bg-[var(--surface-muted)] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-black"
             >
               {isMobileNavOpen ? (
                 <X className="w-4 h-4" aria-hidden="true" />
@@ -359,7 +359,7 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Mobile Collapsible Navigation Drawer (< 768px) */}
+      {/* Mobile Collapsible Navigation Drawer (< 640px) */}
       {!isHome && isMobileNavOpen && (
         <div
           id="mobile-nav-menu"
@@ -369,7 +369,7 @@ export default function Navbar() {
             borderBottom: "1px solid var(--border-default)",
             boxShadow: "var(--shadow-container)",
           }}
-          className="md:hidden w-full backdrop-blur-md px-4 py-3 animate-in fade-in slide-in-from-top-2 duration-150"
+          className="sm:hidden w-full backdrop-blur-md px-4 py-3 animate-in fade-in slide-in-from-top-2 duration-150"
         >
           <ul className="flex flex-col gap-1 list-none m-0 p-0">
             {navLinks.map((link) => (
