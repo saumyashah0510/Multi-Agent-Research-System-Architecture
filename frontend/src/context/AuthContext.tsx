@@ -17,7 +17,6 @@ import {
   registerUser,
   setAuthToken,
 } from "../lib/api";
-import { DEV_MOCK_USER, isDevAuthBypassEnabled } from "../lib/devMockData";
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -42,11 +41,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const initAuth = async () => {
       const existingToken = getAuthToken();
       if (!existingToken) {
-        // Temporary development-only auth bypass for local UI inspection
-        if (isDevAuthBypassEnabled()) {
-          setToken("dev-local-bypass-token");
-          setUser(DEV_MOCK_USER);
-        }
         setIsLoading(false);
         return;
       }

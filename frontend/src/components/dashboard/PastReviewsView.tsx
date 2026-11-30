@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Search, Loader2, ArrowRight, Download, RefreshCw } from "lucide-react";
 import { fetchPastReviews, getReviewPdfDownloadUrl } from "../../lib/api";
-import { DEV_MOCK_REVIEWS, isDevAuthBypassEnabled } from "../../lib/devMockData";
 import { ReviewHistoryItem } from "../../types";
 import { cn } from "../../lib/utils";
 
@@ -66,10 +65,6 @@ export default function PastReviewsView({
       })
       .catch((err) => {
         if (!isMountedRef.current) return;
-        if (isDevAuthBypassEnabled()) {
-          setReviews(DEV_MOCK_REVIEWS);
-          return;
-        }
         setFetchError(
           err instanceof Error && err.message
             ? err.message
