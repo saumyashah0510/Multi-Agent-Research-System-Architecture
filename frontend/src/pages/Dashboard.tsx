@@ -140,7 +140,7 @@ export default function Dashboard() {
       })
       .catch((err) => {
         if (!isActive) return;
-        if (isDevAuthBypassEnabled()) {
+        if (isDevAuthBypassEnabled() && reviewId === "dev-preview-papers") {
           setActiveQuery("Autonomous Multi-Agent Orchestration for Systematic Literature Reviews");
           setPapers(DEV_MOCK_PAPERS);
           setSelectedPaperIds(DEV_MOCK_PAPERS.filter((p) => p.isSelected !== false).map((p) => p.id));

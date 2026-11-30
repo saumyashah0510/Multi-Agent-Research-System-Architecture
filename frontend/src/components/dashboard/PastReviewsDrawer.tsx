@@ -9,7 +9,7 @@
  * - Provide direct download button for S3 PDF report export
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   X,
@@ -30,11 +30,16 @@ export interface PastReviewsDrawerProps {
   onClose: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+
 export const PastReviewsDrawer: React.FC<PastReviewsDrawerProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const [reviews, setReviews] = useState<ReviewHistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   // TODO (Assignee - FE-10):
   // 1. Fetch real past reviews using fetchPastReviews(20) when isOpen is true
@@ -76,14 +81,73 @@ export const PastReviewsDrawer: React.FC<PastReviewsDrawerProps> = ({ isOpen, on
     }
   }, [isOpen]);
 
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+
+      if (e.key === "Tab" && drawerRef.current) {
+        const focusable = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!first || !last) return;
+
+        if (e.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !drawerRef.current.contains(document.activeElement)
+          ) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (
+            document.activeElement === last ||
+            !drawerRef.current.contains(document.activeElement)
+          ) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    },
+    [onClose]
+  );
+
   useEffect(() => {
     if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
+
+    openerRef.current = document.activeElement as HTMLElement | null;
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    requestAnimationFrame(() => {
+      if (drawerRef.current) {
+        const firstFocusable =
+          drawerRef.current.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+        if (firstFocusable) {
+          firstFocusable.focus();
+        } else {
+          drawerRef.current.focus();
+        }
+      }
+    });
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+      if (openerRef.current && typeof openerRef.current.focus === "function") {
+        openerRef.current.focus();
+      }
+    };
+  }, [isOpen, handleKeyDown]);
 
   if (!isOpen) return null;
 
@@ -130,10 +194,12 @@ export const PastReviewsDrawer: React.FC<PastReviewsDrawerProps> = ({ isOpen, on
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-4 sm:pl-10">
         <div
+          ref={drawerRef}
           role="dialog"
           aria-modal="true"
           aria-label="Review History"
-          className="w-screen max-w-md bg-white shadow-2xl border-l border-neutral-200 flex flex-col h-dvh"
+          tabIndex={-1}
+          className="w-screen max-w-md bg-white shadow-2xl border-l border-neutral-200 flex flex-col h-dvh outline-none animate-in slide-in-from-right duration-200"
         >
           {/* Header */}
           <div className="p-4 sm:p-5 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/50">

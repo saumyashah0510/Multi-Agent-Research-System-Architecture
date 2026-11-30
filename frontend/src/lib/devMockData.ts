@@ -30,13 +30,6 @@ export const DEV_MOCK_REVIEWS: ReviewHistoryItem[] = [
     paper_count: 4,
     created_at: new Date().toISOString(),
   },
-  {
-    id: "dev-preview-completed",
-    query: "Retrieval-Augmented Generation with Verifiable Academic Citations",
-    status: "completed",
-    paper_count: 8,
-    created_at: new Date(Date.now() - 86400000).toISOString(),
-  },
 ];
 
 export const DEV_MOCK_PAPERS: PaperSummary[] = [

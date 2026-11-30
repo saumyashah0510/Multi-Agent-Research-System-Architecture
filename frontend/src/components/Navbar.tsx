@@ -19,7 +19,7 @@ export default function Navbar() {
   const popoverRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const signOutBtnRef = useRef<HTMLButtonElement>(null);
-  const mobileNavRef = useRef<HTMLDivElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -161,7 +161,7 @@ export default function Navbar() {
       )}
     >
       <nav
-        className="w-full max-w-[var(--container-max-width)] mx-auto px-4 sm:px-6 md:px-10 lg:px-12 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6"
+        className="w-full max-w-[var(--container-max-width)] mx-auto pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] md:pl-[max(2.5rem,env(safe-area-inset-left))] md:pr-[max(2.5rem,env(safe-area-inset-right))] lg:pl-[max(3rem,env(safe-area-inset-left))] lg:pr-[max(3rem,env(safe-area-inset-right))] py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6"
         aria-label="Main Navigation"
       >
         {/* Brand / Logo */}
@@ -361,15 +361,16 @@ export default function Navbar() {
 
       {/* Mobile Collapsible Navigation Drawer (< 640px) */}
       {!isHome && isMobileNavOpen && (
-        <div
+        <nav
           id="mobile-nav-menu"
           ref={mobileNavRef}
+          aria-label="Main Navigation"
           style={{
             backgroundColor: "rgba(255, 255, 255, 0.97)",
             borderBottom: "1px solid var(--border-default)",
             boxShadow: "var(--shadow-container)",
           }}
-          className="sm:hidden w-full backdrop-blur-md px-4 py-3 animate-in fade-in slide-in-from-top-2 duration-150"
+          className="sm:hidden w-full backdrop-blur-md pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-3 animate-in fade-in slide-in-from-top-2 duration-150"
         >
           <ul className="flex flex-col gap-1 list-none m-0 p-0">
             {navLinks.map((link) => (
@@ -391,7 +392,7 @@ export default function Navbar() {
               </li>
             ))}
           </ul>
-        </div>
+        </nav>
       )}
     </header>
   );

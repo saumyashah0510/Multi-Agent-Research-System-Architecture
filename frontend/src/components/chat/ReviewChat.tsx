@@ -253,6 +253,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
 
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const sidebarOpenerRef = useRef<HTMLButtonElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const activeReviewIdRef = useRef<string | undefined>(reviewId);
 
@@ -265,11 +266,16 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
     };
   }, []);
 
-  // Dismiss mobile chat sidebar on Escape key
+  // Dismiss mobile chat sidebar on Escape key and restore focus to the opener
   useEffect(() => {
     if (!isMobile || isSidebarCollapsed) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsSidebarCollapsed(true);
+      if (e.key === "Escape") {
+        setIsSidebarCollapsed(true);
+        requestAnimationFrame(() => {
+          sidebarOpenerRef.current?.focus();
+        });
+      }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
@@ -774,6 +780,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             {isSidebarCollapsed && (
               <button
+                ref={sidebarOpenerRef}
                 type="button"
                 onClick={() => {
                   if (!isMobile) {
