@@ -197,8 +197,8 @@ export default function AuthCallback() {
   }, [searchParams]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-surface text-neutral-900">
-      <div className="w-full max-w-md bg-white/90 backdrop-blur-md rounded-2xl border border-neutral-200/80 shadow-card p-8 text-center">
+    <div className="min-h-dvh flex items-center justify-center p-4 bg-surface text-neutral-900">
+      <div className="w-full max-w-md bg-white/90 backdrop-blur-md rounded-2xl border border-neutral-200/80 shadow-card p-6 sm:p-8 text-center">
         <Link to="/" className="inline-flex items-center gap-2 mb-4 justify-center">
           <img src={scholarisLogo} alt="Scholaris Logo" className="h-8 object-contain" />
           <span className="font-bold text-lg text-neutral-900 tracking-tight">Scholaris</span>

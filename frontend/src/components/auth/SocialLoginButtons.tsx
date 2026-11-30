@@ -23,7 +23,7 @@ export default function SocialLoginButtons({
   onError,
   mode = "signin",
   returnTo = DEFAULT_AUTH_REDIRECT,
-  className = "grid grid-cols-2 gap-3",
+  className = "grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3",
 }: SocialLoginButtonsProps) {
   const handleGoogleLogin = () => {
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;

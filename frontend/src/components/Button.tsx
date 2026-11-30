@@ -88,7 +88,7 @@ export default function Button({
       <motion.div
         whileHover={hoverAnimation}
         whileTap={tapAnimation}
-        className="inline-block"
+        className={cn("inline-block", className.includes("w-full") && "w-full sm:w-auto")}
       >
         <Link
           to={to}

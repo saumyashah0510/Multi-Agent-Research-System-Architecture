@@ -128,27 +128,27 @@ export const SynthesisReportViewer: React.FC<SynthesisReportViewerProps> = ({
   return (
     <div className={`w-full space-y-6 ${className}`}>
       {/* 4 Stat Cards Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl border border-neutral-200/80 px-4 py-3.5 shadow-2xs">
-          <p className="font-serif text-2xl font-bold text-neutral-900 tabular-nums leading-none">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="bg-white rounded-xl border border-neutral-200/80 p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+          <p className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 tabular-nums leading-none">
             {refsCount}
           </p>
           <p className="font-sans text-xs text-neutral-500 mt-1.5">Papers analyzed</p>
         </div>
-        <div className="bg-white rounded-xl border border-neutral-200/80 px-4 py-3.5 shadow-2xs">
-          <p className="font-serif text-2xl font-bold text-neutral-900 tabular-nums leading-none">
+        <div className="bg-white rounded-xl border border-neutral-200/80 p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+          <p className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 tabular-nums leading-none">
             {methodsCount}
           </p>
           <p className="font-sans text-xs text-neutral-500 mt-1.5">Methodologies</p>
         </div>
-        <div className="bg-white rounded-xl border border-neutral-200/80 px-4 py-3.5 shadow-2xs">
-          <p className="font-serif text-2xl font-bold text-neutral-900 tabular-nums leading-none">
+        <div className="bg-white rounded-xl border border-neutral-200/80 p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+          <p className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 tabular-nums leading-none">
             {gapsCount}
           </p>
           <p className="font-sans text-xs text-neutral-500 mt-1.5">Research gaps</p>
         </div>
-        <div className="bg-white rounded-xl border border-neutral-200/80 px-4 py-3.5 shadow-2xs">
-          <p className="font-serif text-2xl font-bold text-neutral-900 tabular-nums leading-none">
+        <div className="bg-white rounded-xl border border-neutral-200/80 p-3 sm:px-4 sm:py-3.5 shadow-2xs">
+          <p className="font-serif text-xl sm:text-2xl font-bold text-neutral-900 tabular-nums leading-none">
             {clustersCount}
           </p>
           <p className="font-sans text-xs text-neutral-500 mt-1.5">Thematic clusters</p>
@@ -164,7 +164,7 @@ export const SynthesisReportViewer: React.FC<SynthesisReportViewerProps> = ({
             onClick={() => scrollToSection(sec.id)}
             style={{ borderRadius: "var(--radius-sm)" }}
             className={cn(
-              "px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none border",
+              "px-3 py-2 sm:py-1.5 text-xs sm:text-sm font-semibold transition-all cursor-pointer select-none border",
               activeSection === sec.id
                 ? "bg-neutral-900 text-white border-neutral-900 shadow-2xs"
                 : "bg-[var(--surface-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-muted)] border-[var(--border-default)]"
@@ -178,12 +178,12 @@ export const SynthesisReportViewer: React.FC<SynthesisReportViewerProps> = ({
       {/* Executive Summary */}
       <section
         id="section-summary"
-        className="w-full bg-white rounded-2xl border border-neutral-200/85 shadow-xs p-5 sm:p-7 space-y-3 scroll-mt-20"
+        className="w-full bg-white rounded-2xl border border-neutral-200/85 shadow-xs p-4 sm:p-7 space-y-3 scroll-mt-20"
       >
         <h2 className="font-serif text-lg sm:text-xl font-bold text-neutral-900 tracking-compact">
           Executive summary
         </h2>
-        <div className="text-neutral-700 leading-relaxed font-sans text-sm whitespace-pre-line space-y-3">
+        <div className="text-neutral-700 leading-relaxed font-sans text-sm whitespace-pre-line space-y-3 break-words">
           {report.executive_summary}
         </div>
       </section>
@@ -208,19 +208,19 @@ export const SynthesisReportViewer: React.FC<SynthesisReportViewerProps> = ({
                     backgroundColor: tint.bg,
                     borderColor: tint.border,
                   }}
-                  className="rounded-2xl border p-5 sm:p-6 space-y-2.5 shadow-2xs"
+                  className="rounded-2xl border p-4 sm:p-6 space-y-2.5 shadow-2xs"
                 >
-                  <h3 className="font-serif text-sm sm:text-base font-bold text-neutral-900">
+                  <h3 className="font-serif text-sm sm:text-base font-bold text-neutral-900 break-words">
                     {idx + 1}. {cluster.theme}
                   </h3>
-                  <p className="text-xs sm:text-sm text-neutral-700 leading-relaxed whitespace-pre-line">
+                  <p className="text-xs sm:text-sm text-neutral-700 leading-relaxed whitespace-pre-line break-words">
                     {cluster.summary}
                   </p>
                   {cluster.citations && cluster.citations.length > 0 && (
                     <div className="pt-2">
                       <span
                         style={{ borderRadius: "var(--radius-sm)" }}
-                        className="inline-flex flex-wrap items-center gap-x-1.5 px-3 py-1.5 bg-white/85 border border-black/10 text-xs text-neutral-700 shadow-2xs"
+                        className="inline-flex flex-wrap items-center gap-x-1.5 px-3 py-1.5 bg-white/85 border border-black/10 text-xs text-neutral-700 shadow-2xs max-w-full break-words"
                       >
                         <span className="font-semibold text-neutral-600">
                           Cited:
@@ -259,7 +259,7 @@ export const SynthesisReportViewer: React.FC<SynthesisReportViewerProps> = ({
                 <span className="w-6 h-6 rounded-full bg-amber-100 text-amber-800 border border-amber-200/80 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                   {gIdx + 1}
                 </span>
-                <span className="leading-relaxed">{gap}</span>
+                <span className="leading-relaxed min-w-0 flex-1 break-words">{gap}</span>
               </li>
             ))}
           </ul>

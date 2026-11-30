@@ -280,7 +280,7 @@ const ReviewDetailInner: React.FC = () => {
   return (
     <div
       style={{ maxWidth: "var(--container-max-width)" }}
-      className="w-full max-w-[var(--container-max-width)] mx-auto px-4 sm:px-6 py-8 space-y-6"
+      className="w-full max-w-[var(--container-max-width)] mx-auto px-3 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6"
     >
       {/* Back to Past Reviews Link */}
       <div>
@@ -302,12 +302,12 @@ const ReviewDetailInner: React.FC = () => {
       {/* Session Header Bar */}
       <div className="border-b border-neutral-200/80 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-neutral-900 leading-tight">
+          <h1 className="text-xl sm:text-3xl font-serif font-bold text-neutral-900 leading-tight break-words">
             {activeReport?.title || reviewTopic || "Literature Review Session"}
           </h1>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           {isCompleted && (
             <>
               <a

@@ -128,17 +128,17 @@ export default function ExpandedPaperModal({
       aria-modal="true"
       aria-labelledby="paper-modal-title"
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200 outline-none"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/40 backdrop-blur-xs animate-in fade-in duration-200 outline-none"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "bg-white rounded-3xl p-6 sm:p-8 max-w-3xl lg:max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-neutral-200/90 space-y-5 animate-in zoom-in-95 duration-200"
+          "bg-white rounded-none sm:rounded-3xl p-4 sm:p-8 max-w-3xl lg:max-w-4xl w-full h-dvh sm:h-auto max-h-dvh sm:max-h-[90dvh] overflow-y-auto shadow-2xl border-0 sm:border sm:border-neutral-200/90 space-y-4 sm:space-y-5 animate-in zoom-in-95 duration-200 safe-pb"
         )}
       >
         {/* Header Tags & Close Button */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {/* Paper details badge */}
             <span
@@ -191,7 +191,7 @@ export default function ExpandedPaperModal({
             onClick={onClose}
             aria-label="Close details"
             style={{ borderRadius: "var(--radius-sm)" }}
-            className="p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 border border-neutral-200 transition-colors cursor-pointer"
+            className="p-2.5 sm:p-1.5 text-neutral-400 hover:text-neutral-900 hover:bg-neutral-100 border border-neutral-200 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -201,7 +201,7 @@ export default function ExpandedPaperModal({
         <div className="pb-3 border-b border-[var(--border-subtle)]">
           <h2
             id="paper-modal-title"
-            className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-text-primary)] leading-tight tracking-compact"
+            className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-text-primary)] leading-tight tracking-compact break-words"
           >
             {paper.title}
           </h2>

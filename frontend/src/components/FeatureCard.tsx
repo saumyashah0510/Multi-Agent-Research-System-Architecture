@@ -96,7 +96,7 @@ export default function FeatureCard({
         alt={imageAlt}
         loading="lazy"
         style={{ borderRadius: "var(--radius-lg)", aspectRatio: "1 / 1" }}
-        className="aspect-square w-[230px] h-[230px] sm:w-[260px] sm:h-[260px] md:w-[280px] md:h-[280px] max-h-[286px] max-w-full object-cover transition-transform duration-300 hover:scale-[1.02] shadow-sm shrink-0"
+        className="aspect-square w-full max-w-[200px] sm:max-w-[240px] md:max-w-[270px] h-auto max-h-[286px] object-cover transition-transform duration-300 hover:scale-[1.02] shadow-sm shrink-0"
       />
     </motion.div>
   );
@@ -113,7 +113,7 @@ export default function FeatureCard({
       whileHover={{ y: -4, transition: { duration: 0.25 } }}
       style={cardStyle}
       className={cn(
-        "w-full min-h-[350px] md:h-[350px] p-5 sm:p-6 md:p-8 flex flex-col md:flex-row gap-4 md:gap-8 items-center justify-between transition-shadow duration-300 hover:shadow-lg",
+        "w-full min-h-[300px] lg:min-h-[350px] p-5 sm:p-6 md:p-8 flex flex-col md:flex-row gap-5 md:gap-8 items-center justify-between transition-shadow duration-300 hover:shadow-lg",
         className
       )}
     >

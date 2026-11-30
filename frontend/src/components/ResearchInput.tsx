@@ -61,7 +61,7 @@ export default function ResearchInput({
   if (isSearchingActive && query.trim()) {
     return (
       <div className="w-full flex justify-end">
-        <div className="w-full sm:w-[75%] max-w-[75%] bg-white border border-neutral-200/90 text-neutral-900 rounded-2xl rounded-tr-xs px-5 py-3.5 shadow-xs transition-all">
+        <div className="w-full sm:w-[75%] sm:max-w-[75%] bg-white border border-neutral-200/90 text-neutral-900 rounded-2xl rounded-tr-xs px-4 sm:px-5 py-3 sm:py-3.5 shadow-xs transition-all">
           <p className="font-sans text-sm sm:text-base leading-relaxed text-neutral-900 whitespace-pre-wrap break-words">
             {query}
           </p>
@@ -79,7 +79,7 @@ export default function ResearchInput({
         boxShadow: "var(--shadow-container)",
       }}
       className={cn(
-        "w-full border border-neutral-200/90 px-5 sm:px-6 py-3.5 sm:py-4 transition-all hover:shadow-[var(--shadow-container-hover)] flex items-center justify-between gap-4",
+        "w-full border border-neutral-200/90 px-3.5 sm:px-6 py-3 sm:py-4 transition-all hover:shadow-[var(--shadow-container-hover)] flex items-center justify-between gap-2.5 sm:gap-4",
         className
       )}
     >
@@ -101,7 +101,7 @@ export default function ResearchInput({
         aria-label="Start Research"
         style={{ borderRadius: "var(--radius-sm)" }}
         className={cn(
-          "w-10 h-10 bg-black text-white flex items-center justify-center transition-all shadow-sm shrink-0 cursor-pointer self-center",
+          "w-11 h-11 sm:w-10 sm:h-10 bg-black text-white flex items-center justify-center transition-all shadow-sm shrink-0 cursor-pointer self-center",
           "hover:bg-neutral-800 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         )}
       >
