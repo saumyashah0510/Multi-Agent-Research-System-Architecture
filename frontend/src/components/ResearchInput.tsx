@@ -28,9 +28,7 @@ export default function ResearchInput({
   const [query, setQuery] = useState(initialQuery);
 
   useEffect(() => {
-    if (initialQuery) {
-      setQuery(initialQuery);
-    }
+    setQuery(initialQuery);
   }, [initialQuery]);
 
   const isSubmitting = isLoading;
@@ -50,6 +48,9 @@ export default function ResearchInput({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
+      if (e.nativeEvent.isComposing || e.keyCode === 229) {
+        return;
+      }
       e.preventDefault();
       handleSubmit();
     }

@@ -77,8 +77,8 @@ export default function Hero() {
         {/* Primary CTA */}
         <motion.div variants={itemVariants} className="mt-7 sm:mt-10 w-full sm:w-auto">
           <Button
-            to="/dashboard"
-            ariaLabel="Get Started Now — navigate to dashboard"
+            to="/dashboard?tab=research"
+            ariaLabel="Get Started Now — navigate to research"
             className="w-full sm:w-auto text-base sm:text-lg px-6 sm:px-8 py-3.5 sm:py-4 font-semibold tracking-compact rounded-lg shadow-lg shadow-black/25 hover:shadow-xl hover:shadow-black/35"
           >
             Get Started Now →

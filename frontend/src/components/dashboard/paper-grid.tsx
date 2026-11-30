@@ -5,7 +5,7 @@ import PaperSummaryCard, { type PaperSummary } from "../PaperSummaryCard";
 export interface PaperGridProps {
   papers: PaperSummary[];
   selectedPaperIds: string[];
-  onToggleSelect: (id: string) => void;
+  onToggleSelect?: (id: string) => void;
   onProceed?: () => void;
   onFindMore?: () => void;
   isProceeding?: boolean;
@@ -15,6 +15,7 @@ export interface PaperGridProps {
   topic?: string | null;
   className?: string;
   showActions?: boolean;
+  allowSelection?: boolean;
 }
 
 export default function PaperGrid({
@@ -30,6 +31,7 @@ export default function PaperGrid({
   topic = null,
   className = "",
   showActions = true,
+  allowSelection = true,
 }: PaperGridProps) {
   const selectedCount = selectedPaperIds.length;
 
@@ -67,20 +69,35 @@ export default function PaperGrid({
             )}
           </div>
 
-          {/* Selected Badge */}
-          <div
-            style={{ borderRadius: "var(--radius-sm)" }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--color-pill-sky)] text-[var(--color-pill-sky-text)] shrink-0 self-start sm:self-auto"
-          >
-            <span>Selected</span>
-            <span
-              style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
-              className="bg-white px-2 py-0.5 text-neutral-900 font-bold shadow-xs"
+          {/* Selected Badge (Screening mode) or Paper Count (View-only mode) */}
+          {allowSelection ? (
+            <div
+              style={{ borderRadius: "var(--radius-sm)" }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--color-pill-sky)] text-[var(--color-pill-sky-text)] shrink-0 self-start sm:self-auto"
             >
-              {selectedCount}
-            </span>
-            <span>of {papers.length}</span>
-          </div>
+              <span>Selected</span>
+              <span
+                style={{ borderRadius: "calc(var(--radius-sm) - 2px)" }}
+                className="bg-white px-2 py-0.5 text-neutral-900 font-bold shadow-xs"
+              >
+                {selectedCount}
+              </span>
+              <span>of {papers.length}</span>
+            </div>
+          ) : (
+            <div
+              style={{
+                borderRadius: "var(--radius-sm)",
+                backgroundColor: "var(--surface-muted)",
+                color: "var(--text-secondary)",
+                borderColor: "var(--border-default)",
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border shrink-0 self-start sm:self-auto"
+            >
+              <span>{papers.length}</span>
+              <span>{papers.length === 1 ? "paper" : "papers"}</span>
+            </div>
+          )}
         </div>
 
         {/* Warning / Error Alert Banner */}
@@ -148,9 +165,10 @@ export default function PaperGrid({
                   key={paper.id}
                   paper={{
                     ...paper,
-                    isSelected,
+                    isSelected: allowSelection ? isSelected : false,
                   }}
-                  onToggleSelect={onToggleSelect}
+                  showSelection={allowSelection}
+                  onToggleSelect={allowSelection ? onToggleSelect : undefined}
                 />
               );
             })

@@ -27,3 +27,8 @@ lerna-debug.log*
 *.sw?
 
 *.tsbuildinfo
+
+# Environment Variables
+.env
+.env.*
+!.env.example

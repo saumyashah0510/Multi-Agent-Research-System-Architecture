@@ -44,7 +44,10 @@ export function getWebSocketUrl(reviewId: string): string {
     if (trimmed.endsWith("/ws")) {
       return `${trimmed}/reviews/${encodeURIComponent(reviewId)}`;
     }
-    return `${trimmed}/reviews/${encodeURIComponent(reviewId)}`;
+    if (trimmed.endsWith("/api/v1")) {
+      return `${trimmed}/ws/reviews/${encodeURIComponent(reviewId)}`;
+    }
+    return `${trimmed}/ws/reviews/${encodeURIComponent(reviewId)}`;
   }
 
   const envApiUrl = import.meta.env?.VITE_API_URL;

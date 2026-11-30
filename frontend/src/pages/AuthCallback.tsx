@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { DEFAULT_AUTH_REDIRECT, resolvePostAuthDestination } from "../lib/authRedirect";
 import { authWithGitHub, authWithGoogle } from "../lib/api";
 import { AuthResponse } from "../types";
 import scholarisLogo from "../images/Scholaris_logo.png";
@@ -70,7 +71,7 @@ export default function AuthCallback() {
 
       // 2. Resolve destination and provider hint from state or sessionStorage
       let providerHint: string | null = null;
-      let returnTo = "/dashboard";
+      let returnTo = DEFAULT_AUTH_REDIRECT;
 
       if (stateParam) {
         try {
@@ -174,7 +175,7 @@ export default function AuthCallback() {
           setStatusMessage("Authentication successful! Redirecting to research dashboard...");
           timerRef.current = setTimeout(() => {
             if (isMountedRef.current) {
-              navigateRef.current(returnTo || "/dashboard", { replace: true });
+              navigateRef.current(resolvePostAuthDestination(returnTo), { replace: true });
             }
           }, 350);
         } else {

@@ -3,11 +3,10 @@
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-import pytest
-from fastapi import HTTPException
-
 import app.api.v1.reviews as reviews_api
+import pytest
 from app.models.review import ReviewStatus
+from fastapi import HTTPException
 
 
 class FakeResult:

@@ -9,6 +9,7 @@
 
 import { FcGoogle } from "react-icons/fc";
 import { FaGithub } from "react-icons/fa";
+import { DEFAULT_AUTH_REDIRECT } from "../../lib/authRedirect";
 
 export interface SocialLoginButtonsProps {
   onSuccess?: () => void;
@@ -21,7 +22,7 @@ export interface SocialLoginButtonsProps {
 export default function SocialLoginButtons({
   onError,
   mode = "signin",
-  returnTo = "/dashboard",
+  returnTo = DEFAULT_AUTH_REDIRECT,
   className = "grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3",
 }: SocialLoginButtonsProps) {
   const handleGoogleLogin = () => {
@@ -41,7 +42,7 @@ export default function SocialLoginButtons({
     }
 
     const redirectUri = encodeURIComponent(`${baseOrigin}/auth/callback`);
-    const statePayload = { provider: "google", returnTo: returnTo || "/dashboard" };
+    const statePayload = { provider: "google", returnTo: returnTo || DEFAULT_AUTH_REDIRECT };
     const encodedState = encodeURIComponent(JSON.stringify(statePayload));
 
     try {
@@ -62,7 +63,7 @@ export default function SocialLoginButtons({
     }
 
     const redirectUri = encodeURIComponent(`${window.location.origin}/auth/callback`);
-    const statePayload = { provider: "github", returnTo: returnTo || "/dashboard" };
+    const statePayload = { provider: "github", returnTo: returnTo || DEFAULT_AUTH_REDIRECT };
     const encodedState = encodeURIComponent(JSON.stringify(statePayload));
 
     try {

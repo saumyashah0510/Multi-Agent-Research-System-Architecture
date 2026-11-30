@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Sparkles, CircleCheck, ChevronDown, ChevronUp, RotateCcw } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { PipelineStage } from "./types";
+import { PipelineStage, INITIAL_DEMO_STAGES } from "./types";
 import { StageTimelineNode } from "./StageTimelineNode";
 import { StageCard } from "./StageCard";
-import { useMockPipeline } from "./useMockPipeline";
 
 export interface ResearchProgressProps {
   /** Optional custom stages for real agent integration */
@@ -35,25 +34,20 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
   stages: customStages,
   isRunning: customIsRunning,
   isCompleted: customIsCompleted,
-  query,
+  query: _query,
   isMock: customIsMock,
-  autoStart = true,
-  onComplete,
+  autoStart: _autoStart = true,
+  onComplete: _onComplete,
   onFindMore,
   isFindingMore = false,
   screenedCount,
   relevantCount,
 }) => {
-  const isMock = customIsMock ?? true;
-  const mock = useMockPipeline({
-    autoStart: customIsMock === false ? false : autoStart,
-    query,
-    onComplete: customIsMock === false ? undefined : onComplete,
-  });
-
-  const stages = customStages && customStages.length > 0 ? customStages : mock.stages;
-  const isRunning = customIsRunning ?? mock.isRunning;
-  const isCompleted = customIsCompleted ?? mock.isCompleted;
+  const isMock = customIsMock ?? false;
+  const stages =
+    customStages && customStages.length > 0 ? customStages : INITIAL_DEMO_STAGES;
+  const isRunning = customIsRunning ?? false;
+  const isCompleted = customIsCompleted ?? false;
 
   const [isCollapsed, setIsCollapsed] = useState(() => Boolean(isCompleted));
   const prevIsCompletedRef = useRef(isCompleted);
@@ -100,7 +94,7 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
           };
         }
 
-        if (stage.status === "running") {
+        if (stage.status === "running" && isRunning) {
           return stage;
         }
 
@@ -117,7 +111,7 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
       });
     }
     return stages;
-  }, [stages, isCompleted, screenedCount, relevantCount]);
+  }, [stages, isCompleted, isRunning, screenedCount, relevantCount]);
 
   const completedStages = displayStages.filter((s) => s.status === "completed").length;
 
