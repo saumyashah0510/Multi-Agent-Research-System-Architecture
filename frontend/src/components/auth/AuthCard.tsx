@@ -101,12 +101,18 @@ interface PasswordInputProps {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  autoComplete?: string;
 }
 
 /**
  * Shared password input with visibility toggle.
  */
-export function PasswordInput({ value, onChange, placeholder }: PasswordInputProps) {
+export function PasswordInput({
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+}: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false);
 
   return (
@@ -117,6 +123,7 @@ export function PasswordInput({ value, onChange, placeholder }: PasswordInputPro
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
+        autoComplete={autoComplete}
         style={{ background: "var(--color-surface)" }}
         className={`${AUTH_INPUT_CLASS} pr-10`}
       />

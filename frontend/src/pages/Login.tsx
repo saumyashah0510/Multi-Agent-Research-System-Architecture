@@ -75,6 +75,7 @@ export default function Login() {
             value={password}
             onChange={setPassword}
             placeholder="Enter password"
+            autoComplete="current-password"
           />
         </div>
 

@@ -419,6 +419,31 @@ export default function Dashboard() {
   const handleSelectPastReview = async (review: ReviewHistoryItem) => {
     const currentEpoch = ++reviewSelectionEpochRef.current;
 
+    if (review.status === "failed") {
+      const stageIdentifier =
+        review.failed_stage ||
+        review.stage ||
+        review.current_step ||
+        review.raw_status ||
+        null;
+
+      if (isUpstreamApprovalStage(stageIdentifier)) {
+        try {
+          await retryReviewPipeline(review.id);
+          if (currentEpoch !== reviewSelectionEpochRef.current) return;
+          openApprovalView(review);
+          return;
+        } catch {
+          if (currentEpoch !== reviewSelectionEpochRef.current) return;
+          navigate(`/review/${encodeURIComponent(review.id)}`);
+          return;
+        }
+      }
+
+      navigate(`/review/${encodeURIComponent(review.id)}`);
+      return;
+    }
+
     if (targetSection === "chat") {
       setActiveQuery(review.query);
       setReviewId(review.id);
@@ -445,28 +470,18 @@ export default function Dashboard() {
       return;
     }
 
-    if (review.status === "failed") {
-      const stageIdentifier =
-        review.failed_stage ||
-        review.stage ||
-        review.current_step ||
-        review.raw_status ||
-        null;
-
-      if (isUpstreamApprovalStage(stageIdentifier)) {
-        try {
-          await retryReviewPipeline(review.id);
-          if (currentEpoch !== reviewSelectionEpochRef.current) return;
-          openApprovalView(review);
-          return;
-        } catch {
-          if (currentEpoch !== reviewSelectionEpochRef.current) return;
-          navigate(`/review/${encodeURIComponent(review.id)}`);
-          return;
-        }
-      }
-
-      navigate(`/review/${encodeURIComponent(review.id)}`);
+    if (review.status === "awaiting_approval") {
+      setActiveQuery(review.query);
+      setPapers([]);
+      setSelectedPaperIds([]);
+      setApprovalError(null);
+      setApprovalSuccess(null);
+      setIsPipelineDone(true);
+      setReviewId(review.id);
+      setPapersMode("screening");
+      navigate(`/dashboard?tab=papers&review_id=${encodeURIComponent(review.id)}`, {
+        state: { papersMode: "screening" },
+      });
       return;
     }
 
@@ -488,12 +503,15 @@ export default function Dashboard() {
   };
 
   const isPapersDetailView = isPapersRoute && Boolean(reviewId);
-  const isValidationPending = Boolean(
-    ws.isPausedForInput ||
-      ws.status === "AWAITING_USER_INPUT" ||
-      reviewBackendStatus === "AWAITING_USER_INPUT" ||
-      reviewBackendStatus === "AWAITING_APPROVAL"
+  const hasLiveWsStatus = Boolean(
+    reviewId && ws.reviewId === reviewId && ws.status !== "PENDING"
   );
+  const isValidationPending = hasLiveWsStatus
+    ? Boolean(ws.isPausedForInput || ws.status === "AWAITING_USER_INPUT")
+    : Boolean(
+        reviewBackendStatus === "AWAITING_USER_INPUT" ||
+          reviewBackendStatus === "AWAITING_APPROVAL"
+      );
   const isScreeningMode = papersMode === "screening";
 
   return (

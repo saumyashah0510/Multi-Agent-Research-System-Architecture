@@ -96,6 +96,7 @@ export default function Signup() {
             value={password}
             onChange={setPassword}
             placeholder="Enter password (min 6 characters)"
+            autoComplete="new-password"
           />
         </div>
 

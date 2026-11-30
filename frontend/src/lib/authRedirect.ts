@@ -29,6 +29,14 @@ export function resolvePostAuthDestination(from: unknown): string {
     lower.startsWith("/papers?") ||
     lower.startsWith("/dashboard?tab=papers")
   ) {
+    const queryIndex = rawPath.indexOf("?");
+    if (queryIndex !== -1) {
+      const params = new URLSearchParams(rawPath.slice(queryIndex + 1));
+      const reviewId = params.get("review_id");
+      if (reviewId) {
+        return `${DEFAULT_AUTH_REDIRECT}&review_id=${encodeURIComponent(reviewId)}`;
+      }
+    }
     return DEFAULT_AUTH_REDIRECT;
   }
 

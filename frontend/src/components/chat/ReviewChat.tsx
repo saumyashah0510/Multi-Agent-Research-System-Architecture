@@ -81,24 +81,29 @@ export const CitationChip: React.FC<CitationChipProps> = ({ citation, index }) =
     const viewportH = window.innerHeight;
     const margin = 12;
     const targetWidth = Math.min(400, viewportW - margin * 2);
-    const placeAbove = rect.top > 240 || rect.top > viewportH - rect.bottom;
+    const measuredHeight = popoverRef.current?.offsetHeight ?? 240;
+    const spaceAbove = rect.top - margin;
+    const spaceBelow = viewportH - rect.bottom - margin;
+    const placeAbove = spaceAbove >= measuredHeight + 8 || spaceAbove >= spaceBelow;
     const clampedLeft = Math.max(
       margin,
       Math.min(rect.left, viewportW - targetWidth - margin)
     );
-    const top = placeAbove ? rect.top - 8 : rect.bottom + 8;
+    const rawTop = placeAbove ? rect.top - 8 - measuredHeight : rect.bottom + 8;
+    const top = Math.max(margin, Math.min(rawTop, viewportH - measuredHeight - margin));
 
     setPopoverCoords({
       top,
       left: clampedLeft,
       width: targetWidth,
-      placeAbove,
+      placeAbove: false,
     });
   }, []);
 
   useEffect(() => {
     if (!isHovered) return;
     updatePosition();
+    const rafId = requestAnimationFrame(updatePosition);
 
     const handleReposition = () => updatePosition();
     const handleOutsideClick = (e: MouseEvent) => {
@@ -117,6 +122,7 @@ export const CitationChip: React.FC<CitationChipProps> = ({ citation, index }) =
     window.addEventListener("resize", handleReposition);
     document.addEventListener("mousedown", handleOutsideClick);
     return () => {
+      cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", handleReposition, true);
       window.removeEventListener("resize", handleReposition);
       document.removeEventListener("mousedown", handleOutsideClick);
@@ -328,8 +334,22 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
 
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const sidebarOpenerRef = useRef<HTMLButtonElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const activeReviewIdRef = useRef<string | undefined>(reviewId);
+
+  // Close mobile sidebar on Escape key and restore focus to opener
+  useEffect(() => {
+    if (!isMobile || isSidebarCollapsed) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsSidebarCollapsed(true);
+        requestAnimationFrame(() => sidebarOpenerRef.current?.focus());
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isMobile, isSidebarCollapsed]);
 
   // Abort pending requests and clear controller on component unmount
   useEffect(() => {
@@ -754,6 +774,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             {isSidebarCollapsed && (
               <button
+                ref={sidebarOpenerRef}
                 type="button"
                 onClick={() => {
                   if (!isMobile) {

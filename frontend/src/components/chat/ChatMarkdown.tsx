@@ -19,8 +19,8 @@ interface ChatMarkdownProps {
 export function normalizeLatexDelimiters(raw: string): string {
   if (!raw) return "";
 
-  // Split by fenced code blocks and inline code spans so code is never altered
-  const segments = raw.split(/(```[\s\S]*?```|`[^`\n]+`)/g);
+  // Split by fenced code blocks (backtick or tilde) and inline code spans so code is never altered
+  const segments = raw.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]+`)/g);
 
   return segments
     .map((segment, idx) => {
@@ -78,12 +78,13 @@ function injectCitations(
       });
     }
 
-    if (React.isValidElement<{ children?: React.ReactNode; className?: string }>(child)) {
+    if (React.isValidElement<{ children?: React.ReactNode; className?: string; "data-code"?: string }>(child)) {
       const className = child.props?.className || "";
       const tagName = typeof child.type === "string" ? child.type : "";
       if (
         tagName === "code" ||
         tagName === "pre" ||
+        child.props?.["data-code"] === "true" ||
         className.includes("katex")
       ) {
         return child;
@@ -156,8 +157,11 @@ export const ChatMarkdown: React.FC<ChatMarkdownProps> = ({
           {children}
         </ul>
       ),
-      ol: ({ children }) => (
-        <ol className="list-decimal pl-5 space-y-1 text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed mb-2.5">
+      ol: ({ start, children }) => (
+        <ol
+          start={start}
+          className="list-decimal pl-5 space-y-1 text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed mb-2.5"
+        >
           {children}
         </ol>
       ),
@@ -209,6 +213,7 @@ export const ChatMarkdown: React.FC<ChatMarkdownProps> = ({
       ),
       pre: ({ children }) => (
         <pre
+          data-code="true"
           style={{
             backgroundColor: "var(--surface-muted)",
             borderColor: "var(--border-default)",
@@ -223,13 +228,14 @@ export const ChatMarkdown: React.FC<ChatMarkdownProps> = ({
         const isBlock = Boolean(className && className.includes("language-"));
         if (isBlock) {
           return (
-            <code className={`font-mono text-xs ${className}`} {...props}>
+            <code data-code="true" className={`font-mono text-xs ${className}`} {...props}>
               {children}
             </code>
           );
         }
         return (
           <code
+            data-code="true"
             style={{
               backgroundColor: "var(--surface-muted)",
               borderRadius: "var(--radius-sm)",
