@@ -175,12 +175,12 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
         className="w-full bg-white rounded-2xl border border-neutral-200/80 shadow-xs overflow-hidden transition-all duration-200 animate-in fade-in"
       >
         {/* Top Header Row: Status, Title, Matching Completed Pill, and View Details Toggle with proper spacing */}
-        <div className="px-5 sm:px-7 py-4 sm:py-4.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 sm:gap-4">
+        <div className="px-4 sm:px-7 py-4 sm:py-4.5 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <CircleCheck className="w-6 h-6 sm:w-7 sm:h-7 text-[var(--color-success)] stroke-[2.2] shrink-0" />
 
-            <div>
-              <div className="flex items-center gap-2.5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
                 <h3 className="font-serif text-base sm:text-lg font-medium tracking-compact text-neutral-900 leading-snug">
                   Research Progress
                 </h3>
@@ -198,7 +198,7 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
           </div>
 
           {/* Action Buttons: Find More Papers & Toggle details with proper spacing */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
             {onFindMore && (
               <button
                 type="button"
@@ -207,7 +207,7 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
                 title="Search academic sources for more candidate papers"
                 style={{ borderRadius: "var(--radius-sm)" }}
                 className={cn(
-                  "h-8 px-4 text-xs font-semibold transition-all inline-flex items-center gap-2.5 shadow-xs cursor-pointer select-none tracking-normal",
+                  "min-h-[40px] sm:min-h-[32px] sm:h-8 px-4 text-xs font-semibold transition-all inline-flex items-center gap-2.5 shadow-xs cursor-pointer select-none tracking-normal",
                   isFindingMore
                     ? "bg-neutral-200 text-neutral-400 cursor-wait"
                     : "bg-neutral-900 hover:bg-black text-white active:scale-95"
@@ -234,7 +234,7 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
               type="button"
               onClick={() => setIsCollapsed(!isCollapsed)}
               style={{ borderRadius: "var(--radius-sm)" }}
-              className="h-8 inline-flex items-center gap-2 px-3.5 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 active:scale-95 transition-all cursor-pointer border border-neutral-200/80 shadow-2xs select-none tracking-normal"
+              className="min-h-[40px] sm:min-h-[32px] sm:h-8 inline-flex items-center gap-2 px-3.5 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 active:scale-95 transition-all cursor-pointer border border-neutral-200/80 shadow-2xs select-none tracking-normal"
               aria-expanded={!isCollapsed}
               aria-label={isCollapsed ? "View details of research pipeline" : "Hide details of research pipeline"}
             >
@@ -269,7 +269,7 @@ export const ResearchProgress: React.FC<ResearchProgressProps> = ({
       {/* Header Row: Title, Subtitle, and Mock Indicator */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-5 border-b border-neutral-100">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <h2 className="font-serif text-xl sm:text-2xl font-normal tracking-compact text-neutral-900 leading-[1.1]">
               Research Progress
             </h2>

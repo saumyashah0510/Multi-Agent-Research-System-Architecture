@@ -140,7 +140,7 @@ export const CitationChip: React.FC<CitationChipProps> = ({ citation, index }) =
             borderRadius: "var(--radius-md)",
             boxShadow: "var(--shadow-container)",
           }}
-          className="absolute bottom-full left-0 mb-2 w-72 sm:w-80 p-3 z-50 animate-in fade-in zoom-in-95 duration-150 text-left select-none pointer-events-auto"
+          className="absolute bottom-full left-0 mb-2 w-[min(18rem,calc(100vw-2.5rem))] sm:w-80 max-w-[calc(100vw-2rem)] p-3 z-50 animate-in fade-in zoom-in-95 duration-150 text-left select-none pointer-events-auto"
         >
           {/* Header with index & title */}
           <div className="flex items-start gap-1.5 pb-2 mb-2 border-b border-[var(--border-subtle)]">
@@ -180,7 +180,7 @@ export const CitationChip: React.FC<CitationChipProps> = ({ citation, index }) =
   );
 };
 
-const TABLET_BREAKPOINT_QUERY = "(max-width: 768px)";
+const TABLET_BREAKPOINT_QUERY = "(max-width: 820px), (max-height: 500px)";
 
 export const ReviewChat: React.FC<ReviewChatProps> = ({
   reviewId,
@@ -253,6 +253,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
 
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const sidebarOpenerRef = useRef<HTMLButtonElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const activeReviewIdRef = useRef<string | undefined>(reviewId);
 
@@ -264,6 +265,21 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
       }
     };
   }, []);
+
+  // Dismiss mobile chat sidebar on Escape key and restore focus to the opener
+  useEffect(() => {
+    if (!isMobile || isSidebarCollapsed) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsSidebarCollapsed(true);
+        requestAnimationFrame(() => {
+          sidebarOpenerRef.current?.focus();
+        });
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isMobile, isSidebarCollapsed]);
 
   // Load past chat sessions for sidebar
   useEffect(() => {
@@ -612,8 +628,8 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
           className={cn(
             "flex flex-col overflow-hidden p-3 sm:p-4 shadow-xs animate-in fade-in duration-200",
             isMobile
-              ? "absolute inset-2 z-30 max-w-sm mx-auto shadow-2xl"
-              : "w-72 sm:w-80 shrink-0 h-full slide-in-from-left-4"
+              ? "absolute inset-2 z-30 max-w-[calc(100%-1rem)] sm:max-w-sm mx-auto shadow-2xl"
+              : "w-72 lg:w-80 shrink-0 h-full slide-in-from-left-4"
           )}
         >
           {/* Header */}
@@ -760,10 +776,11 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
         className="flex-1 min-w-0 h-full flex flex-col overflow-hidden shadow-xs"
       >
         {/* Card Header */}
-        <header className="px-4 sm:px-6 py-2.5 sm:py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 bg-[var(--surface-card)] shrink-0">
+        <header className="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 sm:gap-3 bg-[var(--surface-card)] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             {isSidebarCollapsed && (
               <button
+                ref={sidebarOpenerRef}
                 type="button"
                 onClick={() => {
                   if (!isMobile) {
@@ -812,7 +829,8 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
               ) : (
                 <>
                   <Download className="w-3.5 h-3.5 text-neutral-600" />
-                  <span>Export chat</span>
+                  <span className="hidden sm:inline">Export chat</span>
+                  <span className="sm:hidden">Export</span>
                 </>
               )}
             </button>
@@ -822,7 +840,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
         {/* Scrollable Message Feed */}
         <div
           ref={messagesContainerRef}
-          className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 space-y-4"
+          className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-3 sm:py-4 space-y-4"
         >
           {messages.length === 0 ? (
             /* Clean Academic Empty State */
@@ -877,7 +895,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
                         backgroundColor: "var(--tint-sky)",
                         color: "var(--text-primary)",
                       }}
-                      className="rounded-2xl rounded-tr-xs px-4 py-2.5 text-xs sm:text-sm leading-relaxed max-w-[85%] sm:max-w-xl shadow-2xs"
+                      className="rounded-2xl rounded-tr-xs px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm leading-relaxed max-w-[90%] sm:max-w-xl shadow-2xs"
                     >
                       <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                     </div>
@@ -931,7 +949,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
         </div>
 
         {/* Pinned Footer Input */}
-        <footer className="p-3 sm:p-4 bg-[var(--surface-card)] border-t border-[var(--border-subtle)] shrink-0">
+        <footer className="p-2.5 sm:p-4 bg-[var(--surface-card)] border-t border-[var(--border-subtle)] shrink-0 safe-pb">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -949,15 +967,18 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
               type="text"
               value={inputQuery}
               onChange={(e) => setInputQuery(e.target.value)}
+              onFocus={() => {
+                window.setTimeout(() => scrollToBottom(true), 150);
+              }}
               placeholder="Ask a follow-up about your selected papers..."
               disabled={isLoading}
-              className="w-full bg-transparent text-xs sm:text-sm text-[var(--text-primary)] placeholder:text-neutral-400 focus:outline-none py-1.5"
+              className="w-full bg-transparent text-base sm:text-sm text-[var(--text-primary)] placeholder:text-neutral-400 focus:outline-none py-1.5"
             />
             <button
               type="submit"
               disabled={!inputQuery.trim() || isLoading}
               style={{ borderRadius: "var(--radius-sm)" }}
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded bg-neutral-900 text-white flex items-center justify-center hover:bg-black transition-colors disabled:opacity-30 disabled:cursor-not-allowed shrink-0 cursor-pointer shadow-xs"
+              className="w-10 h-10 sm:w-8 sm:h-8 rounded bg-neutral-900 text-white flex items-center justify-center hover:bg-black transition-colors disabled:opacity-30 disabled:cursor-not-allowed shrink-0 cursor-pointer shadow-xs"
               aria-label="Send message"
             >
               {isLoading ? (
@@ -967,7 +988,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
               )}
             </button>
           </form>
-          <p className="text-[11px] font-sans text-neutral-400 text-center mt-2 select-none">
+          <p className="text-[11px] font-sans text-neutral-400 text-center mt-2 select-none [@media(max-height:500px)]:hidden">
             Scholaris can make mistakes. Open the cited papers to verify important claims.
           </p>
         </footer>

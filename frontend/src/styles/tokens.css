@@ -152,12 +152,18 @@
 
   /* 3.8 Layout tokens */
   --container-max-width: 1200px;
-  --page-gutter: 24px;
+  --page-gutter: 16px;
   --breakpoint-tablet: 768px;
 
   /* 3.9 Focus tokens */
   --focus-ring-color: #000000;
   --focus-ring-width: 2px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --page-gutter: 24px;
+  }
 }
 
 @media (min-width: 768px) {

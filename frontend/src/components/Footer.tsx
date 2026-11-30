@@ -6,7 +6,7 @@ export default function Footer() {
 
   return (
     <footer
-      className="w-full pt-6 sm:pt-8 pb-6 sm:pb-8 px-6 md:px-12 flex flex-col items-center border-t border-black/5 tracking-compact"
+      className="w-full pt-6 sm:pt-8 pb-6 sm:pb-8 px-4 sm:px-6 md:px-12 flex flex-col items-center border-t border-black/5 tracking-compact"
       style={{
         background: "var(--gradient-footer-bg)",
       }}
@@ -14,9 +14,9 @@ export default function Footer() {
     >
       <div className="w-full max-w-[var(--container-max-width)] mx-auto flex flex-col">
         {/* Top Section: Brand + Links Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 md:gap-8 pb-6 border-b border-black/10">
-          {/* Brand Column (2 cols on md) */}
-          <div className="md:col-span-2 flex flex-col items-start space-y-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 pb-6 border-b border-black/10">
+          {/* Brand Column (2 cols on sm/md) */}
+          <div className="sm:col-span-2 flex flex-col items-start space-y-2.5">
             <Link
               to="/"
               className="inline-flex items-center gap-2.5 select-none outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 rounded-md"

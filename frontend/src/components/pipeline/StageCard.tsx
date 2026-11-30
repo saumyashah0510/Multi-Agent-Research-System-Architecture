@@ -121,9 +121,9 @@ export const StageCard: React.FC<StageCardProps> = ({
       aria-label={`${stage.title} - Status: ${stage.status}`}
     >
       {/* Top Header Row: Title and subtle icon */}
-      <div className={`flex items-center justify-between gap-3 ${isQueued ? "mb-0" : "mb-1"}`}>
+      <div className={`flex items-center justify-between gap-3 min-w-0 ${isQueued ? "mb-0" : "mb-1"}`}>
         <h3
-          className={`font-serif tracking-compact text-neutral-900 leading-[1.1] ${
+          className={`font-serif tracking-compact text-neutral-900 leading-[1.15] min-w-0 break-words ${
             isQueued
               ? "text-sm sm:text-base font-normal text-neutral-700"
               : "text-base sm:text-lg font-medium"
@@ -131,21 +131,21 @@ export const StageCard: React.FC<StageCardProps> = ({
         >
           {stage.title}
         </h3>
-        <div className="opacity-70 hover:opacity-100 transition-opacity">
+        <div className="opacity-70 hover:opacity-100 transition-opacity shrink-0">
           {config.icon}
         </div>
       </div>
 
       {/* Main Description (collapsed when queued/pending) */}
       {!isQueued && (
-        <p className="font-sans text-sm text-neutral-700 leading-snug">
+        <p className="font-sans text-sm text-neutral-700 leading-snug break-words">
           {stage.description}
         </p>
       )}
 
       {/* Supporting Status / Activity Detail (only when active/running and not completed) */}
       {!isQueued && stage.status === "running" && stage.supportingStatus && (
-        <p className="font-sans text-xs text-neutral-500 mt-0.5 leading-normal">
+        <p className="font-sans text-xs text-neutral-500 mt-0.5 leading-normal break-words">
           {stage.supportingStatus}
         </p>
       )}
@@ -168,7 +168,7 @@ export const StageCard: React.FC<StageCardProps> = ({
           } flex items-center gap-2 text-xs font-medium text-neutral-800`}
         >
           <CircleCheck className="w-4 h-4 text-[var(--color-success)] shrink-0 stroke-[2.2]" />
-          <span>{stage.result}</span>
+          <span className="min-w-0 break-words">{stage.result}</span>
         </div>
       )}
 
@@ -179,7 +179,7 @@ export const StageCard: React.FC<StageCardProps> = ({
             className="w-4 h-4 text-[var(--status-info)] animate-spin shrink-0 stroke-[2.5]"
             aria-hidden="true"
           />
-          <span>{stage.message || stage.supportingStatus}</span>
+          <span className="min-w-0 break-words">{stage.message || stage.supportingStatus}</span>
         </div>
       )}
 
@@ -187,7 +187,7 @@ export const StageCard: React.FC<StageCardProps> = ({
       {stage.status === "failed" && (
         <div className="mt-3 flex items-center gap-2 text-xs sm:text-sm font-medium text-red-800">
           <CircleAlert className="w-4 h-4 text-red-600 shrink-0" aria-hidden="true" />
-          <span>{stage.error || "An error occurred while processing this stage."}</span>
+          <span className="min-w-0 break-words">{stage.error || "An error occurred while processing this stage."}</span>
         </div>
       )}
     </motion.article>
