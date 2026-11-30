@@ -9,7 +9,8 @@
  * - Viewport-locked 100vh layout with scoped smooth auto-scrolling
  */
 
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import React, { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   ArrowUp,
@@ -26,6 +27,7 @@ import { ChatMessage, ChatHistoryMessage, CitationSource } from "../../types";
 import { sendReviewChatMessage, getReviewStatus, fetchPastReviews } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { FiUser } from "react-icons/fi";
+import ChatMarkdown from "./ChatMarkdown";
 
 export interface ReviewChatProps {
   reviewId?: string;
@@ -61,8 +63,65 @@ interface CitationChipProps {
 
 export const CitationChip: React.FC<CitationChipProps> = ({ citation, index }) => {
   const [isHovered, setIsHovered] = useState(false);
+  const [popoverCoords, setPopoverCoords] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    placeAbove: boolean;
+  } | null>(null);
+  const chipRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const timeoutRef = useRef<number | null>(null);
   const isOverPopoverRef = useRef(false);
+
+  const updatePosition = useCallback(() => {
+    if (!chipRef.current || typeof window === "undefined") return;
+    const rect = chipRef.current.getBoundingClientRect();
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const margin = 12;
+    const targetWidth = Math.min(400, viewportW - margin * 2);
+    const placeAbove = rect.top > 240 || rect.top > viewportH - rect.bottom;
+    const clampedLeft = Math.max(
+      margin,
+      Math.min(rect.left, viewportW - targetWidth - margin)
+    );
+    const top = placeAbove ? rect.top - 8 : rect.bottom + 8;
+
+    setPopoverCoords({
+      top,
+      left: clampedLeft,
+      width: targetWidth,
+      placeAbove,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isHovered) return;
+    updatePosition();
+
+    const handleReposition = () => updatePosition();
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        chipRef.current &&
+        !chipRef.current.contains(target) &&
+        popoverRef.current &&
+        !popoverRef.current.contains(target)
+      ) {
+        setIsHovered(false);
+      }
+    };
+
+    window.addEventListener("scroll", handleReposition, true);
+    window.addEventListener("resize", handleReposition);
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => {
+      window.removeEventListener("scroll", handleReposition, true);
+      window.removeEventListener("resize", handleReposition);
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [isHovered, updatePosition]);
 
   const handleMouseEnter = () => {
     if (timeoutRef.current) {
@@ -103,6 +162,7 @@ export const CitationChip: React.FC<CitationChipProps> = ({ citation, index }) =
       onMouseLeave={handleMouseLeave}
     >
       <button
+        ref={chipRef}
         type="button"
         onClick={handleClick}
         onKeyDown={handleKeyDown}
@@ -119,63 +179,78 @@ export const CitationChip: React.FC<CitationChipProps> = ({ citation, index }) =
         [{index}]
       </button>
 
-      {/* Floating Single-Source Popover */}
-      {isHovered && (
-        <div
-          onMouseEnter={() => {
-            isOverPopoverRef.current = true;
-          }}
-          onMouseLeave={() => {
-            isOverPopoverRef.current = false;
-            setIsHovered(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
+      {/* Viewport-Clamped Single-Source Popover via Portal (never clipped by chat scroll/overflow) */}
+      {isHovered &&
+        popoverCoords &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            onMouseEnter={() => {
+              if (timeoutRef.current) {
+                window.clearTimeout(timeoutRef.current);
+                timeoutRef.current = null;
+              }
+              isOverPopoverRef.current = true;
+            }}
+            onMouseLeave={() => {
+              isOverPopoverRef.current = false;
               setIsHovered(false);
-            }
-          }}
-          style={{
-            backgroundColor: "var(--surface-card)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "var(--radius-md)",
-            boxShadow: "var(--shadow-container)",
-          }}
-          className="absolute bottom-full left-0 mb-2 w-72 sm:w-80 p-3 z-50 animate-in fade-in zoom-in-95 duration-150 text-left select-none pointer-events-auto"
-        >
-          {/* Header with index & title */}
-          <div className="flex items-start gap-1.5 pb-2 mb-2 border-b border-[var(--border-subtle)]">
-            <span
-              style={{
-                backgroundColor: "var(--color-success-light)",
-                color: "var(--color-success-text)",
-                borderRadius: "var(--radius-sm)",
-              }}
-              className="px-1.5 py-0.5 font-mono text-[11px] font-bold shrink-0 mt-0.5"
-            >
-              [{index}]
-            </span>
-            <div className="flex-1 min-w-0">
-              <h4
-                style={{ color: "var(--text-primary)" }}
-                className="font-sans font-semibold text-xs leading-snug line-clamp-2"
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setIsHovered(false);
+                chipRef.current?.focus();
+              }
+            }}
+            style={{
+              position: "fixed",
+              top: popoverCoords.top,
+              left: popoverCoords.left,
+              width: popoverCoords.width,
+              transform: popoverCoords.placeAbove ? "translateY(-100%)" : "none",
+              backgroundColor: "var(--surface-card)",
+              border: "1px solid var(--border-default)",
+              borderRadius: "var(--radius-md)",
+              boxShadow: "var(--shadow-container)",
+            }}
+            className="p-4 z-[9999] animate-in fade-in zoom-in-95 duration-150 text-left pointer-events-auto"
+          >
+            {/* Header with index & title */}
+            <div className="flex items-start gap-2 pb-2.5 mb-2.5 border-b border-[var(--border-subtle)]">
+              <span
+                style={{
+                  backgroundColor: "var(--color-success-light)",
+                  color: "var(--color-success-text)",
+                  borderRadius: "var(--radius-sm)",
+                }}
+                className="px-2 py-0.5 font-mono text-xs font-bold shrink-0 mt-0.5"
               >
-                {title}
-              </h4>
-              <div className="flex items-center gap-2 mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                <span>Paper #{citation.paper_id}</span>
-                {citation.section_name && <span>· {citation.section_name}</span>}
+                [{index}]
+              </span>
+              <div className="flex-1 min-w-0">
+                <h4
+                  style={{ color: "var(--text-primary)" }}
+                  className="font-sans font-semibold text-xs sm:text-sm leading-snug line-clamp-3"
+                >
+                  {title}
+                </h4>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs text-[var(--text-secondary)]">
+                  <span>Paper #{citation.paper_id}</span>
+                  {citation.section_name && <span>· {citation.section_name}</span>}
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Excerpt Snippet */}
-          {citation.snippet && (
-            <p className="text-[11px] font-serif text-neutral-700 italic bg-[var(--surface-muted)] p-2 rounded border-l-2 border-[var(--color-success)] leading-relaxed line-clamp-4">
-              &ldquo;{citation.snippet}&rdquo;
-            </p>
-          )}
-        </div>
-      )}
+            {/* Excerpt Snippet */}
+            {citation.snippet && (
+              <p className="text-xs sm:text-[13px] font-serif text-neutral-700 italic bg-[var(--surface-muted)] p-2.5 rounded border-l-2 border-[var(--color-success)] leading-relaxed max-h-48 overflow-y-auto">
+                &ldquo;{citation.snippet}&rdquo;
+              </p>
+            )}
+          </div>,
+          document.body
+        )}
     </span>
   );
 };
@@ -274,10 +349,10 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
         if (!isMounted) return;
         const list = Array.isArray(data)
           ? data.map((item: any) => ({
-              ...item,
-              id: String(item.id),
-              query: item.query || item.user_query || "Untitled Literature Review",
-            }))
+            ...item,
+            id: String(item.id),
+            query: item.query || item.user_query || "Untitled Literature Review",
+          }))
           : [];
         setSessions(list);
       })
@@ -311,7 +386,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
             setResolvedTopic(res.user_query);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
       return () => {
         isMounted = false;
       };
@@ -390,7 +465,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
     URL.revokeObjectURL(url);
 
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(md).catch(() => {});
+      navigator.clipboard.writeText(md).catch(() => { });
     }
     setCopiedExport(true);
     window.setTimeout(() => setCopiedExport(false), 2000);
@@ -494,100 +569,15 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
     }
   };
 
-  /**
-   * Helper to parse and render formatted text, splitting headings and bullet points
-   * with inline hover citation chip support.
-   */
-  const renderFormattedBody = (content: string, citations: CitationSource[] = []) => {
-    const lines = content.split("\n");
-    return lines.map((line, i) => {
-      const trimmed = line.trim();
-      if (!trimmed) {
-        return <div key={`empty-${i}`} className="h-1" />;
-      }
-
-      if (trimmed.startsWith("### ")) {
-        return (
-          <h4
-            key={`h4-${i}`}
-            style={{ fontFamily: "var(--font-serif)" }}
-            className="font-bold text-xs sm:text-sm text-neutral-900 mt-3 mb-1.5"
-          >
-            {trimmed.replace(/^###\s+/, "")}
-          </h4>
-        );
-      }
-
-      if (trimmed.startsWith("• ") || trimmed.startsWith("- ")) {
-        const itemText = trimmed.replace(/^[•-]\s+/, "");
-        const parts = itemText.split(/(\*\*.*?\*\*|\[\d+\])/g);
-        return (
-          <div
-            key={`li-${i}`}
-            className="flex items-start gap-1.5 text-xs sm:text-sm text-neutral-800 leading-relaxed mb-1.5"
-          >
-            <span className="text-neutral-900 select-none font-bold">•</span>
-            <div className="flex-1">
-              {parts.map((p, pIdx) => {
-                if (p.startsWith("**") && p.endsWith("**")) {
-                  return (
-                    <strong key={pIdx} className="font-bold text-neutral-900">
-                      {p.slice(2, -2)}
-                    </strong>
-                  );
-                }
-                const match = p.match(/^\[(\d+)\]$/);
-                if (match && match[1]) {
-                  const citationIndex = parseInt(match[1], 10);
-                  const citationObj = citations[citationIndex - 1];
-                  if (citationObj) {
-                    return (
-                      <CitationChip
-                        key={pIdx}
-                        citation={citationObj}
-                        index={citationIndex}
-                      />
-                    );
-                  }
-                }
-                return <span key={pIdx}>{p}</span>;
-              })}
-            </div>
-          </div>
-        );
-      }
-
-      const parts = trimmed.split(/(\*\*.*?\*\*|\[\d+\])/g);
-      return (
-        <p key={`p-${i}`} className="text-xs sm:text-sm text-neutral-800 leading-relaxed mb-2.5">
-          {parts.map((p, pIdx) => {
-            if (p.startsWith("**") && p.endsWith("**")) {
-              return (
-                <strong key={pIdx} className="font-bold text-neutral-900">
-                  {p.slice(2, -2)}
-                </strong>
-              );
-            }
-            const match = p.match(/^\[(\d+)\]$/);
-            if (match && match[1]) {
-              const citationIndex = parseInt(match[1], 10);
-              const citationObj = citations[citationIndex - 1];
-              if (citationObj) {
-                return (
-                  <CitationChip
-                    key={pIdx}
-                    citation={citationObj}
-                    index={citationIndex}
-                  />
-                );
-              }
-            }
-            return <span key={pIdx}>{p}</span>;
-          })}
-        </p>
-      );
-    });
-  };
+  const renderFormattedBody = (content: string, citations: CitationSource[] = []) => (
+    <ChatMarkdown
+      content={content}
+      citations={citations}
+      renderCitation={(citation, index, key) => (
+        <CitationChip key={key} citation={citation} index={index} />
+      )}
+    />
+  );
 
   return (
     <div className={cn("relative w-full h-full flex gap-3 sm:gap-4 min-h-0 overflow-hidden", className)}>

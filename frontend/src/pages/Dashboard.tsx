@@ -61,13 +61,20 @@ export default function Dashboard() {
   // Single source of truth for selected paper IDs
   const [selectedPaperIds, setSelectedPaperIds] = useState<string[]>([]);
   const [isLoadingReview, setIsLoadingReview] = useState(false);
+  const [reviewBackendStatus, setReviewBackendStatus] = useState<string | null>(null);
+  const [papersMode, setPapersMode] = useState<"view" | "screening">(() => {
+    const navState = location.state as { papersMode?: string } | null;
+    return navState?.papersMode === "screening" ? "screening" : "view";
+  });
 
-  // Restore session from query parameters when ?review_id=... changes in the URL
+  // Restore session from query parameters when ?review_id=... changes in the URL,
+  // and always reset Research UI state to a clean search interface when no review_id is in the URL.
   useEffect(() => {
     const urlReviewId = searchParams.get("review_id");
     if (urlReviewId) {
       setReviewId((prev) => {
         if (prev !== urlReviewId) {
+          setActiveQuery("");
           setPapers([]);
           setSelectedPaperIds([]);
           setApprovalError(null);
@@ -75,20 +82,30 @@ export default function Dashboard() {
           setIsPipelineDone(false);
           setHasCompletedActiveWorkflow(false);
           setCompletedWorkflowReviewId(null);
+          setReviewBackendStatus(null);
           return urlReviewId;
         }
         return prev;
       });
+      const navState = location.state as { papersMode?: string } | null;
+      setPapersMode(navState?.papersMode === "screening" ? "screening" : "view");
       setHasSearched(true);
     } else {
-      if (isPapersRoute || isChatRoute) {
-        setReviewId(null);
-        setHasSearched(false);
-        setPapers([]);
-        setSelectedPaperIds([]);
-      }
+      reviewSelectionEpochRef.current += 1;
+      setReviewId(null);
+      setHasSearched(false);
+      setActiveQuery("");
+      setPapers([]);
+      setSelectedPaperIds([]);
+      setIsPipelineDone(false);
+      setHasCompletedActiveWorkflow(false);
+      setCompletedWorkflowReviewId(null);
+      setReviewBackendStatus(null);
+      setPapersMode("view");
+      setApprovalError(null);
+      setApprovalSuccess(null);
     }
-  }, [searchParams, isPapersRoute, isChatRoute]);
+  }, [searchParams, pathname, location.key, location.state]);
 
   // Fetch persisted review status and candidate papers from REST API as fallback/cache
   useEffect(() => {
@@ -118,6 +135,7 @@ export default function Dashboard() {
           );
         }
         const statusUpper = String(res.status || "").toUpperCase();
+        setReviewBackendStatus(statusUpper || null);
         if (
           statusUpper === "AWAITING_USER_INPUT" ||
           statusUpper === "COMPLETED" ||
@@ -195,7 +213,9 @@ export default function Dashboard() {
     ) {
       setHasCompletedActiveWorkflow(true);
       setCompletedWorkflowReviewId(reviewId);
-      navigate(`/dashboard?tab=papers&review_id=${encodeURIComponent(reviewId)}`);
+      navigate(`/dashboard?tab=papers&review_id=${encodeURIComponent(reviewId)}`, {
+        state: { papersMode: "screening" },
+      });
     }
   }, [
     isChatRoute,
@@ -399,6 +419,32 @@ export default function Dashboard() {
   const handleSelectPastReview = async (review: ReviewHistoryItem) => {
     const currentEpoch = ++reviewSelectionEpochRef.current;
 
+    if (targetSection === "chat") {
+      setActiveQuery(review.query);
+      setReviewId(review.id);
+      const basePath = pathname === "/chat" ? "/chat" : "/dashboard";
+      const tabParam = pathname === "/chat" ? "" : "tab=chat&";
+      navigate(`${basePath}?${tabParam}review_id=${encodeURIComponent(review.id)}`);
+      return;
+    }
+
+    if (targetSection === "papers") {
+      setActiveQuery(review.query);
+      setPapers([]);
+      setSelectedPaperIds([]);
+      setApprovalError(null);
+      setApprovalSuccess(null);
+      setIsPipelineDone(true);
+      setReviewId(review.id);
+      setPapersMode("view");
+      const basePath = pathname === "/papers" ? "/papers" : "/dashboard";
+      const tabParam = pathname === "/papers" ? "" : "tab=papers&";
+      navigate(`${basePath}?${tabParam}review_id=${encodeURIComponent(review.id)}`, {
+        state: { papersMode: "view" },
+      });
+      return;
+    }
+
     if (review.status === "failed") {
       const stageIdentifier =
         review.failed_stage ||
@@ -424,34 +470,6 @@ export default function Dashboard() {
       return;
     }
 
-    if (review.status === "awaiting_approval") {
-      openApprovalView(review);
-      return;
-    }
-
-    if (targetSection === "chat") {
-      setActiveQuery(review.query);
-      setReviewId(review.id);
-      const basePath = pathname === "/chat" ? "/chat" : "/dashboard";
-      const tabParam = pathname === "/chat" ? "" : "tab=chat&";
-      navigate(`${basePath}?${tabParam}review_id=${encodeURIComponent(review.id)}`);
-      return;
-    }
-
-    if (targetSection === "papers") {
-      setActiveQuery(review.query);
-      setPapers([]);
-      setSelectedPaperIds([]);
-      setApprovalError(null);
-      setApprovalSuccess(null);
-      setIsPipelineDone(true);
-      setReviewId(review.id);
-      const basePath = pathname === "/papers" ? "/papers" : "/dashboard";
-      const tabParam = pathname === "/papers" ? "" : "tab=papers&";
-      navigate(`${basePath}?${tabParam}review_id=${encodeURIComponent(review.id)}`);
-      return;
-    }
-
     navigate(`/review/${encodeURIComponent(review.id)}`);
   };
 
@@ -470,6 +488,13 @@ export default function Dashboard() {
   };
 
   const isPapersDetailView = isPapersRoute && Boolean(reviewId);
+  const isValidationPending = Boolean(
+    ws.isPausedForInput ||
+      ws.status === "AWAITING_USER_INPUT" ||
+      reviewBackendStatus === "AWAITING_USER_INPUT" ||
+      reviewBackendStatus === "AWAITING_APPROVAL"
+  );
+  const isScreeningMode = papersMode === "screening";
 
   return (
     <div
@@ -575,18 +600,66 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="w-full space-y-4 animate-in fade-in duration-300">
+              {!isScreeningMode && isValidationPending && (
+                <div
+                  style={{
+                    backgroundColor: "var(--status-warning-bg)",
+                    borderColor: "var(--border-default)",
+                    borderRadius: "var(--radius-lg)",
+                    color: "var(--status-warning-text)",
+                  }}
+                  className="w-full border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+                >
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold">
+                      Validation pending for this review
+                    </p>
+                    <p className="text-xs opacity-90">
+                      Viewing historical papers in read-only mode. Resume review to restore screening controls and continue the pipeline.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPapersMode("screening")}
+                    style={{
+                      borderRadius: "var(--radius-sm)",
+                      backgroundColor: "var(--text-primary)",
+                      color: "var(--surface-card)",
+                    }}
+                    className="px-4 py-2 text-xs sm:text-sm font-semibold shrink-0 hover:opacity-90 transition-opacity cursor-pointer self-start sm:self-auto"
+                  >
+                    Resume Review
+                  </button>
+                </div>
+              )}
+
+              {isScreeningMode && isValidationPending && (
+                <div
+                  style={{
+                    backgroundColor: "var(--status-info-bg)",
+                    borderColor: "var(--color-pill-sky)",
+                    borderRadius: "var(--radius-md)",
+                    color: "var(--status-info-text)",
+                  }}
+                  className="w-full border px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center justify-between gap-2"
+                >
+                  <span>Validation Status: Awaiting your paper selection to continue the pipeline.</span>
+                </div>
+              )}
+
               <PaperGrid
                 papers={papers}
                 selectedPaperIds={selectedPaperIds}
-                onToggleSelect={togglePaperSelection}
-                onProceed={handleProceed}
-                onFindMore={handleFindMore}
+                onToggleSelect={isScreeningMode ? togglePaperSelection : undefined}
+                onProceed={isScreeningMode ? handleProceed : undefined}
+                onFindMore={isScreeningMode ? handleFindMore : undefined}
                 isProceeding={isProceeding}
                 isFindingMore={isFindingMore}
                 errorMessage={approvalError}
                 successMessage={approvalSuccess}
                 topic={activeQuery}
-                showActions={Boolean(ws.isPausedForInput || ws.status === "AWAITING_USER_INPUT")}
+                allowSelection={isScreeningMode}
+                showActions={isScreeningMode}
               />
             </div>
           )}
@@ -625,7 +698,8 @@ export default function Dashboard() {
                 className="w-full max-w-2xl mx-auto space-y-3"
               >
                 <ResearchInput
-                  initialQuery={activeQuery}
+                  key={`welcome-input-${location.key}`}
+                  initialQuery=""
                   onSearch={handleSearch}
                   isLoading={false}
                 />
@@ -666,7 +740,12 @@ export default function Dashboard() {
                   query={activeQuery}
                   stages={reviewId ? ws.stages : undefined}
                   isRunning={
-                    reviewId ? ws.isConnected && ws.status !== "COMPLETED" : undefined
+                    reviewId
+                      ? ws.isConnected &&
+                        !ws.isPausedForInput &&
+                        ws.status !== "COMPLETED" &&
+                        !isPipelineDone
+                      : undefined
                   }
                   isCompleted={
                     reviewId

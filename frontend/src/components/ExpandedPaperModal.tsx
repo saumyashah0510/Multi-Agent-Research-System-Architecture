@@ -149,28 +149,29 @@ export default function ExpandedPaperModal({
               <span>Paper details</span>
             </span>
 
-            {/* Selected paper badge */}
-            {isSelected ? (
-              <button
-                type="button"
-                onClick={() => onToggleSelect?.(paper.id)}
-                title="Click to toggle selection"
-                style={{ borderRadius: "var(--radius-sm)" }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold bg-[var(--tint-mint)] text-[var(--color-success-dark)] border border-[var(--color-success-border)] cursor-pointer hover:opacity-90 transition-opacity"
-              >
-                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>Selected paper</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onToggleSelect?.(paper.id)}
-                style={{ borderRadius: "var(--radius-sm)" }}
-                className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors cursor-pointer"
-              >
-                <span>Select for review</span>
-              </button>
-            )}
+            {/* Selected paper badge (only in screening mode) */}
+            {onToggleSelect &&
+              (isSelected ? (
+                <button
+                  type="button"
+                  onClick={() => onToggleSelect(paper.id)}
+                  title="Click to toggle selection"
+                  style={{ borderRadius: "var(--radius-sm)" }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold bg-[var(--tint-mint)] text-[var(--color-success-dark)] border border-[var(--color-success-border)] cursor-pointer hover:opacity-90 transition-opacity"
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>Selected paper</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onToggleSelect(paper.id)}
+                  style={{ borderRadius: "var(--radius-sm)" }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium bg-neutral-100 hover:bg-neutral-200 text-neutral-700 transition-colors cursor-pointer"
+                >
+                  <span>Select for review</span>
+                </button>
+              ))}
 
             {/* Relevance Score Badge displayed once near Selected paper */}
             {relevanceScore !== null && (

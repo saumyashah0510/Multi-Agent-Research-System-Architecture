@@ -29,8 +29,8 @@ export default function Home() {
         {/* Closing CTA */}
         <div className="w-full flex flex-col items-center justify-center pt-12 md:pt-16 pb-4 md:pb-6 text-center">
           <Button
-            to="/dashboard"
-            ariaLabel="Get Started Now — navigate to dashboard"
+            to="/dashboard?tab=research"
+            ariaLabel="Get Started Now — navigate to research"
             className="text-base sm:text-lg px-8 py-3.5 sm:py-4 font-semibold tracking-compact rounded-lg shadow-lg shadow-black/25 hover:shadow-xl hover:shadow-black/35"
           >
             Get Started Now →

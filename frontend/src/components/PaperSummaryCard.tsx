@@ -23,6 +23,7 @@ export interface PaperSummaryCardProps {
   paper: PaperSummary;
   onToggleSelect?: (id: string) => void;
   onOpenDetail?: (paper: PaperSummary) => void;
+  showSelection?: boolean;
   className?: string;
 }
 
@@ -30,10 +31,11 @@ export default function PaperSummaryCard({
   paper,
   onToggleSelect,
   onOpenDetail,
+  showSelection = true,
   className = "",
 }: PaperSummaryCardProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const isSelected = Boolean(paper.isSelected);
+  const isSelected = Boolean(showSelection && paper.isSelected);
   const paperUrl =
     paper.url ||
     `https://scholar.google.com/scholar?q=${encodeURIComponent(paper.title)}`;
@@ -85,28 +87,29 @@ export default function PaperSummaryCard({
           className
         )}
       >
-        {/* Top Header: Checkbox + Title + Paper ↗ Button */}
+        {/* Top Header: Checkbox (when selection enabled) + Title + Paper ↗ Button */}
         <div className="flex items-start gap-3 sm:gap-3.5">
-          {/* Accessible Checkbox */}
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={isSelected}
-            aria-label={isSelected ? `Deselect ${paper.title}` : `Select ${paper.title}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleSelect?.(paper.id);
-            }}
-            className="mt-0.5 shrink-0 cursor-pointer focus:outline-none"
-          >
-            {isSelected ? (
-              <div className="w-5 h-5 rounded-[var(--radius-sm)] bg-[var(--color-success)] flex items-center justify-center text-white shadow-xs">
-                <Check className="w-3.5 h-3.5 text-white stroke-[3]" />
-              </div>
-            ) : (
-              <div className="w-5 h-5 rounded-[var(--radius-sm)] border-2 border-neutral-300 bg-white hover:border-neutral-400 transition-colors" />
-            )}
-          </button>
+          {showSelection && (
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={isSelected}
+              aria-label={isSelected ? `Deselect ${paper.title}` : `Select ${paper.title}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleSelect?.(paper.id);
+              }}
+              className="mt-0.5 shrink-0 cursor-pointer focus:outline-none"
+            >
+              {isSelected ? (
+                <div className="w-5 h-5 rounded-[var(--radius-sm)] bg-[var(--color-success)] flex items-center justify-center text-white shadow-xs">
+                  <Check className="w-3.5 h-3.5 text-white stroke-[3]" />
+                </div>
+              ) : (
+                <div className="w-5 h-5 rounded-[var(--radius-sm)] border-2 border-neutral-300 bg-white hover:border-neutral-400 transition-colors" />
+              )}
+            </button>
+          )}
 
           {/* Title and Direct Paper Link */}
           <div className="flex-1 min-w-0">
@@ -189,7 +192,7 @@ export default function PaperSummaryCard({
         paper={paper}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onToggleSelect={onToggleSelect}
+        onToggleSelect={showSelection ? onToggleSelect : undefined}
       />
     </>
   );
