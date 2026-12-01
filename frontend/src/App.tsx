@@ -11,11 +11,24 @@ const Login = lazy(() => import("./pages/Login"));
 const Signup = lazy(() => import("./pages/Signup"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 
+function RouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{ backgroundColor: "var(--surface-page)", color: "var(--text-secondary)" }}
+      className="min-h-[100dvh] flex items-center justify-center text-sm font-medium"
+    >
+      Loading...
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Suspense fallback={null}>
+        <Suspense fallback={<RouteFallback />}>
           <Routes>
             {/* Public Auth Routes */}
             <Route path="/login" element={<Login />} />

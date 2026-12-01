@@ -107,10 +107,12 @@ for (const pg of PAGES) {
         ).toBe(true);
       }
 
-      await page.screenshot({
-        path: path.join(OUT_DIR, `${pg.name}-${vp.name}.png`),
-        fullPage: true,
-      });
+      if (['desktop', 'tablet', 'mobile'].includes(vp.name)) {
+        await page.screenshot({
+          path: path.join(OUT_DIR, `${pg.name}-${vp.name}.png`),
+          fullPage: true,
+        });
+      }
 
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
