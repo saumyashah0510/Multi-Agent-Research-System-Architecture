@@ -93,6 +93,6 @@ describe("Dashboard failed-review routing", () => {
     mount([review({ status: "awaiting_approval" })]);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Failed review" })));
     expect(retryReviewPipeline).not.toHaveBeenCalled();
-    expect(location()).toBe("/dashboard?tab=research&review_id=review%2Fa%3Fb");
+    expect(location()).toBe("/dashboard?tab=papers&review_id=review%2Fa%3Fb");
   });
 });
