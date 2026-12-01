@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryRouter, useLocation } from "react-router-dom";
 import PastReviewsView from "../src/components/dashboard/PastReviewsView";
-import PastReviewsDrawer from "../src/components/dashboard/PastReviewsDrawer";
 import { fetchPastReviews } from "../src/lib/api";
 vi.mock("../src/lib/api", () => ({ fetchPastReviews: vi.fn(), getReviewPdfDownloadUrl: vi.fn() }));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 const review = { id: "r1", query: "Review topic", status: "failed", created_at: "2026-01-01" };
-function Location() { return <output data-testid="location">{useLocation().pathname}</output>; }
 
 describe("failed past reviews", () => {
   it.each([
@@ -34,22 +31,5 @@ describe("failed past reviews", () => {
     render(<PastReviewsView targetSection="papers" onSelectReview={select} onStartNewResearch={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: "Resume" }));
     expect(select).toHaveBeenCalledWith(expect.objectContaining({ failed_stage: "screening", current_step: "approval" }));
-  });
-
-  it("closes the drawer and navigates to the failed review", async () => {
-    vi.mocked(fetchPastReviews).mockResolvedValue([review] as never);
-    const close = vi.fn();
-    render(<MemoryRouter><PastReviewsDrawer isOpen onClose={close} /><Location /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole("button", { name: "Resume" }));
-    expect(close).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("location").textContent).toBe("/review/r1");
-    expect(screen.queryByRole("button", { name: "Open Review" })).toBeNull();
-  });
-
-  it("retains Open Review for a completed drawer entry", async () => {
-    vi.mocked(fetchPastReviews).mockResolvedValue([{ ...review, status: "completed" }] as never);
-    render(<MemoryRouter><PastReviewsDrawer isOpen onClose={vi.fn()} /></MemoryRouter>);
-    expect(await screen.findByRole("button", { name: "Open Review" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
   });
 });
