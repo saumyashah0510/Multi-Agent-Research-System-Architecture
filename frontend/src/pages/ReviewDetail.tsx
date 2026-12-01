@@ -384,13 +384,13 @@ const ReviewDetailInner: React.FC = () => {
                 borderRadius: "var(--radius-sm)",
                 backgroundColor: !isGraphView ? "var(--tint-sky)" : "var(--surface-card)",
                 borderColor: !isGraphView ? "var(--sky-dark)" : "var(--border-default)",
-                color: !isGraphView ? "var(--sky-dark)" : "var(--text-secondary)",
+                color: !isGraphView ? "var(--status-info-text)" : "var(--text-secondary)",
               }}
               className={cn(
                 "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold border transition-colors select-none",
                 !isGraphView
                   ? "shadow-2xs"
-                  : "hover:bg-[var(--tint-sky)]/40 hover:text-[var(--sky-dark)]"
+                  : "hover:bg-[var(--tint-sky)]/40 hover:text-[var(--status-info-text)]"
               )}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -402,13 +402,13 @@ const ReviewDetailInner: React.FC = () => {
                 borderRadius: "var(--radius-sm)",
                 backgroundColor: isGraphView ? "var(--tint-sky)" : "var(--surface-card)",
                 borderColor: isGraphView ? "var(--sky-dark)" : "var(--border-default)",
-                color: isGraphView ? "var(--sky-dark)" : "var(--text-secondary)",
+                color: isGraphView ? "var(--status-info-text)" : "var(--text-secondary)",
               }}
               className={cn(
                 "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold border transition-colors select-none",
                 isGraphView
                   ? "shadow-2xs"
-                  : "hover:bg-[var(--tint-sky)]/40 hover:text-[var(--sky-dark)]"
+                  : "hover:bg-[var(--tint-sky)]/40 hover:text-[var(--status-info-text)]"
               )}
             >
               <Network className="w-3.5 h-3.5" />
