@@ -32,6 +32,7 @@ MANIFEST
 .coverage
 .coverage.*
 htmlcov/
+docs/testing-reports/e2e/html-report/
 nosetests.xml
 coverage.xml
 *.cover

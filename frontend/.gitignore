@@ -10,6 +10,8 @@ lerna-debug.log*
 /node_modules
 /dist
 /dist-ssr
+/coverage
+/test-results
 *.local
 
 # Source Protection: Ensure frontend source code is never ignored
