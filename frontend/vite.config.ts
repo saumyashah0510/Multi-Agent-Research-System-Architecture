@@ -7,19 +7,41 @@ import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-function preloadLcpImage(): Plugin {
+function optimizeIndexHtml(): Plugin {
   return {
-    name: "preload-lcp-image",
+    name: "optimize-index-html",
     transformIndexHtml(html, ctx) {
       if (!ctx.bundle) return html;
+      let out = html;
+
+      // Preload the above-the-fold LCP image in the initial HTML document
       const lcpAsset = Object.keys(ctx.bundle).find(
         (key) => key.includes("home_1") && key.endsWith(".webp"),
       );
-      if (!lcpAsset) return html;
-      return html.replace(
-        "</head>",
-        `  <link rel="preload" as="image" href="/${lcpAsset}" fetchpriority="high" />\n</head>`,
+      if (lcpAsset) {
+        out = out.replace(
+          "</head>",
+          `  <link rel="preload" as="image" href="/${lcpAsset}" fetchpriority="high" />\n</head>`,
+        );
+      }
+
+      // Inline the main stylesheet to eliminate the render-blocking CSS round-trip
+      const cssAssetKey = Object.keys(ctx.bundle).find(
+        (key) => key.startsWith("assets/index-") && key.endsWith(".css"),
       );
+      if (cssAssetKey) {
+        const cssChunk = ctx.bundle[cssAssetKey];
+        if (cssChunk && cssChunk.type === "asset" && typeof cssChunk.source === "string") {
+          const linkRe = new RegExp(
+            `<link[^>]+href="/${cssAssetKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`,
+          );
+          if (linkRe.test(out)) {
+            out = out.replace(linkRe, () => `<style>${cssChunk.source}</style>`);
+          }
+        }
+      }
+
+      return out;
     },
   };
 }
@@ -34,7 +56,7 @@ const envDir = [".env", ".env.local", ".env.production", ".env.development"].som
 
 export default defineConfig({
   envDir,
-  plugins: [react(), tailwindcss(), preloadLcpImage()],
+  plugins: [react(), tailwindcss(), optimizeIndexHtml()],
   resolve: {
     alias: {
       "@": resolve(__dirname, "./src"),
