@@ -3,49 +3,34 @@ npm notice run vitest run
 
 [1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mC:/Users/nirav/Downloads/software/Multi-Agent-Research-System-Architecture/frontend[39m
 
- [32m✓[39m tests/DownstreamProgress.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 221[2mms[22m[39m
- [32m✓[39m tests/AuthContext.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 708[2mms[22m[39m
-   [32m✓[39m AuthContext [2m(5)[22m
-     [33m[2m✓[22m[39m supports login, register, setSession, and logout with token persistence[33m 330[2mms[22m[39m
- [32m✓[39m tests/PastReviews.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 949[2mms[22m[39m
+ [32m✓[39m tests/AuthContext.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 295[2mms[22m[39m
+ [32m✓[39m tests/DownstreamProgress.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 121[2mms[22m[39m
+ [32m✓[39m tests/PastReviews.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 434[2mms[22m[39m
    [32m✓[39m failed past reviews [2m(4)[22m
-     [33m[2m✓[22m[39m preserves retry metadata when Resume is selected: {"failed_stage":"discovery","stage":"search","current_step":"approval"}[33m 671[2mms[22m[39m
- [32m✓[39m tests/ReviewDetail.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1267[2mms[22m[39m
-   [32m✓[39m ReviewDetail recovery [2m(8)[22m
-     [33m[2m✓[22m[39m shows the failed stage from REST and remounts progress after an accepted retry[33m 493[2mms[22m[39m
- [32m✓[39m tests/RetryBanner.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[33m 1560[2mms[22m[39m
-   [32m✓[39m RetryBanner [2m(17)[22m
-     [33m[2m✓[22m[39m formats stage undefined for the researcher[33m 352[2mms[22m[39m
- [32m✓[39m tests/CitationKnowledgeGraph.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 1684[2mms[22m[39m
-   [32m✓[39m CitationKnowledgeGraph Component (FE-14) [2m(11)[22m
-     [33m[2m✓[22m[39m fetches graph topology on mount and renders header stats[33m 521[2mms[22m[39m
-     [33m[2m✓[22m[39m renders the Paper Inspector Card with paper metadata when a node is clicked[33m 302[2mms[22m[39m
- [32m✓[39m tests/ResearchInput.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1061[2mms[22m[39m
-   [32m✓[39m ResearchInput, PaperGrid & SynthesisReportViewer [2m(3)[22m
-     [33m[2m✓[22m[39m ResearchInput disables submit when empty or loading and submits trimmed query[33m 495[2mms[22m[39m
- [32m✓[39m tests/ProtectedRoute.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1414[2mms[22m[39m
+     [33m[2m✓[22m[39m preserves retry metadata when Resume is selected: {"failed_stage":"discovery","stage":"search","current_step":"approval"}[33m 302[2mms[22m[39m
+ [32m✓[39m tests/RetryBanner.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[33m 756[2mms[22m[39m
+ [32m✓[39m tests/CitationKnowledgeGraph.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 813[2mms[22m[39m
+ [32m✓[39m tests/ReviewDetail.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 712[2mms[22m[39m
+ [32m✓[39m tests/ResearchInput.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 532[2mms[22m[39m
+ [32m✓[39m tests/HomeAndLayout.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 487[2mms[22m[39m
+ [32m✓[39m tests/ProtectedRoute.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 938[2mms[22m[39m
    [32m✓[39m ProtectedRoute & Auth Pages [2m(6)[22m
-     [33m[2m✓[22m[39m Login page submits credentials, toggles password visibility, and displays API errors[33m 564[2mms[22m[39m
-     [33m[2m✓[22m[39m AuthCallback handles OAuth errors, missing params, and successful Google credential exchange[33m 456[2mms[22m[39m
- [32m✓[39m tests/ReviewChat.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1271[2mms[22m[39m
+     [33m[2m✓[22m[39m AuthCallback handles OAuth errors, missing params, and successful Google credential exchange[33m 421[2mms[22m[39m
+ [32m✓[39m tests/ReviewChat.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 720[2mms[22m[39m
    [32m✓[39m ReviewChat [2m(3)[22m
-     [33m[2m✓[22m[39m loads sidebar sessions, filters via search, and collapses/reopens sidebar[33m 495[2mms[22m[39m
-     [33m[2m✓[22m[39m disables send while loading, renders Markdown + citation popover, and handles 429 errors[33m 631[2mms[22m[39m
- [32m✓[39m tests/Dashboard.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[33m 1016[2mms[22m[39m
-   [32m✓[39m Dashboard failed-review routing [2m(17)[22m
-     [33m[2m✓[22m[39m retries query-expansion before opening the approval session[33m 429[2mms[22m[39m
- [32m✓[39m tests/HomeAndLayout.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 646[2mms[22m[39m
- [32m✓[39m tests/retry-api.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 35[2mms[22m[39m
- [32m✓[39m tests/api.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 37[2mms[22m[39m
- [32m✓[39m tests/useReviewWebSocket.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 58[2mms[22m[39m
- [32m✓[39m tests/useDownstreamWebSocket.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[32m 75[2mms[22m[39m
+     [33m[2m✓[22m[39m disables send while loading, renders Markdown + citation popover, and handles 429 errors[33m 365[2mms[22m[39m
+ [32m✓[39m tests/Dashboard.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[33m 587[2mms[22m[39m
+ [32m✓[39m tests/retry-api.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m tests/api.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/useDownstreamWebSocket.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m tests/useReviewWebSocket.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 31[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m15 passed[39m[22m[90m (15)[39m
 [2m      Tests [22m [1m[32m122 passed[39m[22m[90m (122)[39m
-[2m   Start at [22m 23:56:10
-[2m   Duration [22m 25.63s[2m (environment 59%, import 29%, transform 7%, tests 5%)[22m
+[2m   Start at [22m 00:33:27
+[2m   Duration [22m 12.80s[2m (environment 63%, import 25%, transform 6%, tests 6%)[22m
 
-[2mEnvironment [22m [33mjsdom was created 15 times[39m[2m · 133.64s total, 59% of tracked time[22m
+[2mEnvironment [22m [33mjsdom was created 15 times[39m[2m · 68.69s total, 63% of tracked time[22m
 [2m            [22m [2mcreate it once per worker with [22m[33mpool: 'vmThreads'[39m[2m (keeps per-file isolation) or [22m[33misolate: false[39m[2m (shares it across files)[22m
 [2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-environments[22m
 

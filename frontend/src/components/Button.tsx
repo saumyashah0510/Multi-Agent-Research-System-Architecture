@@ -1,6 +1,5 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "../lib/utils";
 
 export interface ButtonProps {
@@ -34,8 +33,6 @@ export default function Button({
   target,
   rel,
 }: ButtonProps) {
-  const shouldReduceMotion = useReducedMotion();
-
   const radiusMap: Record<"sm" | "lg" | "pill", string> = {
     sm: "var(--radius-sm)",
     lg: "var(--radius-lg)",
@@ -54,16 +51,6 @@ export default function Button({
     ...style,
   };
 
-  const hoverAnimation = shouldReduceMotion
-    ? { scale: 1.02 }
-    : {
-      scale: 1.02,
-    };
-
-  const tapAnimation = {
-    scale: 0.98,
-  };
-
   const content = (
     <>
       {icon && iconPosition === "left" && (
@@ -79,15 +66,13 @@ export default function Button({
   );
 
   const baseClasses = cn(
-    "inline-flex items-center justify-center cursor-pointer select-none no-underline outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 tracking-compact transition-all duration-150 px-4 py-2 text-sm sm:text-base",
+    "inline-flex items-center justify-center cursor-pointer select-none no-underline outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 tracking-compact transition-all duration-150 hover:scale-[1.02] active:scale-[0.98] px-4 py-2 text-sm sm:text-base",
     className
   );
 
   if (to) {
     return (
-      <motion.div
-        whileHover={hoverAnimation}
-        whileTap={tapAnimation}
+      <div
         className={cn("inline-block", className.includes("w-full") && "w-full sm:w-auto")}
       >
         <Link
@@ -98,38 +83,34 @@ export default function Button({
         >
           {content}
         </Link>
-      </motion.div>
+      </div>
     );
   }
 
   if (href) {
     return (
-      <motion.a
+      <a
         href={href}
         target={target}
         rel={rel ?? (target === "_blank" ? "noopener noreferrer" : undefined)}
-        whileHover={hoverAnimation}
-        whileTap={tapAnimation}
         className={baseClasses}
         style={buttonStyle}
         aria-label={ariaLabel}
       >
         {content}
-      </motion.a>
+      </a>
     );
   }
 
   return (
-    <motion.button
+    <button
       type={type}
       onClick={onClick}
-      whileHover={hoverAnimation}
-      whileTap={tapAnimation}
       className={baseClasses}
       style={buttonStyle}
       aria-label={ariaLabel}
     >
       {content}
-    </motion.button>
+    </button>
   );
 }

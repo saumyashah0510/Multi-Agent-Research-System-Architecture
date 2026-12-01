@@ -70,25 +70,21 @@ computing gzip size...
 [2mdist/[22m[32massets/KaTeX_Main-Bold-waoOVXN0.ttf              [39m[1m[2m 51.34 kB[22m[1m[22m
 [2mdist/[22m[32massets/KaTeX_Main-Regular-ypZvNtVU.ttf           [39m[1m[2m 53.58 kB[22m[1m[22m
 [2mdist/[22m[32massets/KaTeX_AMS-Regular-DRggAlZN.ttf            [39m[1m[2m 63.63 kB[22m[1m[22m
-[2mdist/[22m[32mindex.html                                       [39m[1m[2m 85.13 kB[22m[1m[22m[2m │ gzip:  15.78 kB[22m
+[2mdist/[22m[32mindex.html                                       [39m[1m[2m 85.21 kB[22m[1m[22m[2m │ gzip:  15.81 kB[22m
 [2mdist/[22m[32massets/Login_img-BHI0gtCs.png                    [39m[1m[2m471.30 kB[22m[1m[22m
-[2mdist/[22m[35massets/Dashboard-BYZTj3zW.css                    [39m[1m[2m 29.29 kB[22m[1m[22m[2m │ gzip:   8.05 kB[22m
-[2mdist/[22m[35massets/index-BeT9ouvC.css                        [39m[1m[2m 83.78 kB[22m[1m[22m[2m │ gzip:  15.12 kB[22m
-[2mdist/[22m[36massets/circle-alert-BoTLxfj2.js                  [39m[1m[2m  0.48 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[35massets/markdown-vendor-BYZTj3zW.css              [39m[1m[2m 29.29 kB[22m[1m[22m[2m │ gzip:   8.05 kB[22m
+[2mdist/[22m[35massets/index-g70hIlwD.css                        [39m[1m[2m 83.95 kB[22m[1m[22m[2m │ gzip:  15.16 kB[22m
+[2mdist/[22m[36massets/circle-alert-C6bWVxxx.js                  [39m[1m[2m  0.48 kB[22m[1m[22m[2m │ gzip:   0.33 kB[22m
 [2mdist/[22m[36massets/authRedirect-CQ-V3YIS.js                  [39m[1m[2m  0.50 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
-[2mdist/[22m[36massets/Login-PW8wlsw6.js                         [39m[1m[2m  1.81 kB[22m[1m[22m[2m │ gzip:   0.97 kB[22m
-[2mdist/[22m[36massets/Signup-CeASUD7g.js                        [39m[1m[2m  2.28 kB[22m[1m[22m[2m │ gzip:   1.09 kB[22m
-[2mdist/[22m[36massets/AuthCallback-BpufZ9TL.js                  [39m[1m[2m  4.00 kB[22m[1m[22m[2m │ gzip:   1.65 kB[22m
-[2mdist/[22m[36massets/AuthCard--Uvfec8C.js                      [39m[1m[2m  7.84 kB[22m[1m[22m[2m │ gzip:   3.15 kB[22m
-[2mdist/[22m[36massets/useReviewWebSocket-Q1U8rYo8.js            [39m[1m[2m 22.46 kB[22m[1m[22m[2m │ gzip:   6.67 kB[22m
-[2mdist/[22m[36massets/react-vendor-CX61mEyt.js                  [39m[1m[2m 52.67 kB[22m[1m[22m[2m │ gzip:  18.57 kB[22m
-[2mdist/[22m[36massets/ReviewDetail-TEKBrE9c.js                  [39m[1m[2m130.58 kB[22m[1m[22m[2m │ gzip:  40.30 kB[22m
-[2mdist/[22m[36massets/motion-vendor-CmPJLcVp.js                 [39m[1m[2m132.81 kB[22m[1m[22m[2m │ gzip:  43.86 kB[22m
-[2mdist/[22m[36massets/index-9murlGt1.js                         [39m[1m[2m250.76 kB[22m[1m[22m[2m │ gzip:  77.36 kB[22m
-[2mdist/[22m[36massets/Dashboard-D65nq06W.js                     [39m[1m[33m518.46 kB[39m[22m[2m │ gzip: 152.93 kB[22m
-[33m
-(!) Some chunks are larger than 500 kB after minification. Consider:
-- Using dynamic import() to code-split the application
-- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
-[32m✓ built in 16.94s[39m
+[2mdist/[22m[36massets/Login-a4QThc3J.js                         [39m[1m[2m  1.77 kB[22m[1m[22m[2m │ gzip:   0.96 kB[22m
+[2mdist/[22m[36massets/Signup-CVJEPqnc.js                        [39m[1m[2m  2.23 kB[22m[1m[22m[2m │ gzip:   1.08 kB[22m
+[2mdist/[22m[36massets/AuthCallback-LhX6_2-K.js                  [39m[1m[2m  3.96 kB[22m[1m[22m[2m │ gzip:   1.64 kB[22m
+[2mdist/[22m[36massets/AuthCard-Dqn5mWqn.js                      [39m[1m[2m  7.80 kB[22m[1m[22m[2m │ gzip:   3.14 kB[22m
+[2mdist/[22m[36massets/index-wxY-jnbJ.js                         [39m[1m[2m 39.82 kB[22m[1m[22m[2m │ gzip:  11.87 kB[22m
+[2mdist/[22m[36massets/ReviewDetail-DI7H78xI.js                  [39m[1m[2m 61.14 kB[22m[1m[22m[2m │ gzip:  16.08 kB[22m
+[2mdist/[22m[36massets/d3-vendor-D2tly3Tm.js                     [39m[1m[2m 69.53 kB[22m[1m[22m[2m │ gzip:  23.82 kB[22m
+[2mdist/[22m[36massets/Dashboard-B8MJUFue.js                     [39m[1m[2m102.82 kB[22m[1m[22m[2m │ gzip:  29.73 kB[22m
+[2mdist/[22m[36massets/useReviewWebSocket-Bhu4Yphi.js            [39m[1m[2m150.41 kB[22m[1m[22m[2m │ gzip:  48.48 kB[22m
+[2mdist/[22m[36massets/react-vendor-zXMA8Kv7.js                  [39m[1m[2m263.85 kB[22m[1m[22m[2m │ gzip:  83.80 kB[22m
+[2mdist/[22m[36massets/markdown-vendor-D77bihbj.js               [39m[1m[2m419.84 kB[22m[1m[22m[2m │ gzip: 124.75 kB[22m
+[32m✓ built in 6.93s[39m

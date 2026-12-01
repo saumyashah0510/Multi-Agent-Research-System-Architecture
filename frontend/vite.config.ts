@@ -63,11 +63,31 @@ export default defineConfig({
     },
   },
   build: {
+    modulePreload: {
+      resolveDependencies: (_filename, deps) =>
+        deps.filter((dep) => !dep.includes("markdown-vendor") && !dep.includes("d3-vendor")),
+    },
     rollupOptions: {
       output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom", "react-router-dom"],
-          "motion-vendor": ["framer-motion"],
+        manualChunks(id) {
+          if (id.includes("node_modules/d3")) return "d3-vendor";
+          if (
+            id.includes("node_modules/katex") ||
+            id.includes("node_modules/rehype-") ||
+            id.includes("node_modules/remark-") ||
+            id.includes("node_modules/micromark") ||
+            id.includes("node_modules/mdast") ||
+            id.includes("node_modules/unist")
+          ) {
+            return "markdown-vendor";
+          }
+          if (
+            id.includes("node_modules/react/") ||
+            id.includes("node_modules/react-dom/") ||
+            id.includes("node_modules/react-router")
+          ) {
+            return "react-vendor";
+          }
         },
       },
     },
