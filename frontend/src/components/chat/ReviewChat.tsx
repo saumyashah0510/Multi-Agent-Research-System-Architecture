@@ -869,7 +869,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
                 return (
                   <div key={msgKey} className="flex flex-col items-end w-full animate-in fade-in">
                     <div className="flex items-center gap-1.5 mb-1 pr-1">
-                      <span className="text-[11px] text-neutral-400 font-normal">
+                      <span className="text-[11px] text-[var(--text-secondary)] font-normal">
                         You · {msg.timestamp || "Now"}
                       </span>
                       <div
@@ -978,7 +978,7 @@ export const ReviewChat: React.FC<ReviewChatProps> = ({
               )}
             </button>
           </form>
-          <p className="text-[11px] font-sans text-neutral-400 text-center mt-2 select-none">
+          <p className="text-[11px] font-sans text-[var(--text-secondary)] text-center mt-2 select-none">
             Scholaris can make mistakes. Open the cited papers to verify important claims.
           </p>
         </footer>

@@ -1,8 +1,8 @@
-import home1 from "../images/home_1.png";
-import home2 from "../images/home_2.png";
-import home3 from "../images/home_3.png";
-import home4 from "../images/home_4.png";
-import home5 from "../images/home_5.png";
+import home1 from "../images/home_1.webp";
+import home2 from "../images/home_2.webp";
+import home3 from "../images/home_3.webp";
+import home4 from "../images/home_4.webp";
+import home5 from "../images/home_5.webp";
 
 export interface FeatureCardData {
   id: string;

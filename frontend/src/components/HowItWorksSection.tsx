@@ -4,7 +4,7 @@ import { featureCards } from "../data/featureCards";
 export default function HowItWorksSection() {
   return (
     <div className="w-full flex flex-col gap-8 md:gap-12">
-      {featureCards.map((card) => (
+      {featureCards.map((card, index) => (
         <FeatureCard
           key={card.id}
           id={card.id}
@@ -15,6 +15,7 @@ export default function HowItWorksSection() {
           imageAlt={card.imageAlt}
           imagePosition={card.imagePosition}
           tint={card.tint}
+          priority={index === 0}
         />
       ))}
     </div>
