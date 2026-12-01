@@ -22,3 +22,16 @@ pythonpath = ["backend"]
 [tool.bandit]
 targets = ["backend/app"]
 skips = ["B101"]
+
+[tool.coverage.run]
+branch = true
+source = ["backend/app"]
+omit = ["*/__init__.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+]
