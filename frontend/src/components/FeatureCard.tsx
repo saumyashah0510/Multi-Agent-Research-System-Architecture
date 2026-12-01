@@ -11,6 +11,7 @@ export interface FeatureCardProps {
   imageAlt?: string;
   imagePosition?: "left" | "right";
   tint: "mint" | "lavender" | "sky";
+  priority?: boolean;
   className?: string;
 }
 
@@ -23,6 +24,7 @@ export default function FeatureCard({
   imageAlt = "Feature illustration",
   imagePosition = "right",
   tint,
+  priority = false,
   className = "",
 }: FeatureCardProps) {
   const gradientMap: Record<"mint" | "lavender" | "sky", string> = {
@@ -94,7 +96,9 @@ export default function FeatureCard({
       <img
         src={image}
         alt={imageAlt}
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding={priority ? "sync" : "async"}
         style={{ borderRadius: "var(--radius-lg)", aspectRatio: "1 / 1" }}
         className="aspect-square w-full max-w-[200px] sm:max-w-[240px] md:max-w-[270px] h-auto max-h-[286px] object-cover transition-transform duration-300 hover:scale-[1.02] shadow-sm shrink-0"
       />
@@ -107,7 +111,7 @@ export default function FeatureCard({
     <motion.section
       id={id}
       variants={cardVariants}
-      initial="hidden"
+      initial={priority ? false : "hidden"}
       whileInView="visible"
       viewport={{ once: true, amount: 0.15 }}
       whileHover={{ y: -4, transition: { duration: 0.25 } }}

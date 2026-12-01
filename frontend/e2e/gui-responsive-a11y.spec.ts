@@ -13,6 +13,8 @@ const VIEWPORTS = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'mobile', width: 375, height: 812 },
+  { name: 'small-mobile', width: 320, height: 568 },
+  { name: 'landscape', width: 667, height: 375 },
 ];
 
 const PAGES = [
@@ -33,6 +35,7 @@ for (const pg of PAGES) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto(pg.path);
       await page.waitForLoadState('domcontentloaded');
+      await page.locator('h1, h2, main > *').first().waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(800); // let framer-motion animations settle
 
       // Responsive layout assertions:

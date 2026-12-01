@@ -13,7 +13,7 @@ Patterns checked:
 
 Scan results:
 - API keys / private keys / embedded JWTs / client_secret: 0 matches
-- Keyword matches reviewed (4 total in index-BYBLXI5T.js):
+- Keyword matches reviewed (4 total in index-9murlGt1.js):
   1. `password:!0` — React DOM input-type map (benign UI code)
   2. `Authorization:\`Bearer \${o}\`` — Runtime Authorization header helper reading user session token (benign)
   3. `JSON.stringify({email:o,password:v})` — Login POST request payload builder (benign)

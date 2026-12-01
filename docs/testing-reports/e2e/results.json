@@ -144,12 +144,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3876,
+                      "duration": 2552,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:08:38.623Z",
+                      "startTime": "2026-12-01T17:33:07.345Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -178,12 +178,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 1,
                       "status": "passed",
-                      "duration": 3706,
+                      "duration": 3186,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:08:38.619Z",
+                      "startTime": "2026-12-01T17:33:07.376Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -209,15 +209,15 @@
                   "projectName": "chromium",
                   "results": [
                     {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1787,
+                      "duration": 1877,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:08:42.500Z",
+                      "startTime": "2026-12-01T17:33:10.189Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -243,15 +243,15 @@
                   "projectName": "chromium",
                   "results": [
                     {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
                       "status": "passed",
-                      "duration": 1976,
+                      "duration": 1967,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:08:42.667Z",
+                      "startTime": "2026-12-01T17:33:10.793Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -277,15 +277,15 @@
                   "projectName": "chromium",
                   "results": [
                     {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1260,
+                      "duration": 1678,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:08:44.306Z",
+                      "startTime": "2026-12-01T17:33:12.114Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -321,15 +321,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 5019,
+                  "duration": 3957,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:08:44.783Z",
+                  "startTime": "2026-12-01T17:33:12.999Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -339,7 +339,7 @@
           ],
           "id": "91b31c392aff5f817165-91432a739d2864422c29",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -355,15 +355,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3157,
+                  "duration": 3662,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:08:45.682Z",
+                  "startTime": "2026-12-01T17:33:14.073Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -373,7 +373,7 @@
           ],
           "id": "91b31c392aff5f817165-a40330fe9deb336cefd6",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -392,12 +392,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 3301,
+                  "duration": 3523,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:08:48.867Z",
+                  "startTime": "2026-12-01T17:33:16.989Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -407,7 +407,75 @@
           ],
           "id": "91b31c392aff5f817165-4867061d93350f3aa215",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "home @ small-mobile (320x568): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2914,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:17.772Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-020fd516e3f41cadbb7e",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "home @ landscape (667x375): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 3145,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:20.531Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-526cd80d12cf501881af",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
           "column": 5
         },
         {
@@ -426,12 +494,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3921,
+                  "duration": 3016,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:08:49.818Z",
+                  "startTime": "2026-12-01T17:33:20.705Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -441,7 +509,7 @@
           ],
           "id": "91b31c392aff5f817165-391ec5bad08425410e29",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -460,12 +528,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 4138,
+                  "duration": 3536,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:08:52.186Z",
+                  "startTime": "2026-12-01T17:33:23.687Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -475,7 +543,7 @@
           ],
           "id": "91b31c392aff5f817165-476711f35889ef6958f9",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -494,12 +562,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3465,
+                  "duration": 2510,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:08:53.761Z",
+                  "startTime": "2026-12-01T17:33:23.737Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -509,7 +577,75 @@
           ],
           "id": "91b31c392aff5f817165-4f61040f5e3b8c5d9312",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "login @ small-mobile (320x568): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2357,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:26.259Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-eacbdb83c5b8c15e23d2",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "login @ landscape (667x375): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 3046,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:27.239Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-b654f68150fe7c6317c4",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
           "column": 5
         },
         {
@@ -525,15 +661,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4173,
+                  "duration": 2757,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:08:56.345Z",
+                  "startTime": "2026-12-01T17:33:28.628Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -543,7 +679,7 @@
           ],
           "id": "91b31c392aff5f817165-fc997b6c2c6a441d4fd4",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -559,15 +695,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 4516,
+                  "duration": 3024,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:08:57.247Z",
+                  "startTime": "2026-12-01T17:33:30.293Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -577,7 +713,7 @@
           ],
           "id": "91b31c392aff5f817165-764f07e6d5a89491e0b7",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -593,15 +729,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4750,
+                  "duration": 2461,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:00.550Z",
+                  "startTime": "2026-12-01T17:33:31.396Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -611,7 +747,75 @@
           ],
           "id": "91b31c392aff5f817165-92fb9492297ccbd550e8",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "signup @ small-mobile (320x568): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 2702,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:33.326Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-9e8a0ef2eb8f2eba36a0",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "signup @ landscape (667x375): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2653,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:33.868Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-90fe9cd3e0ccffa13993",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
           "column": 5
         },
         {
@@ -627,15 +831,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 6146,
+                  "duration": 3138,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:01.786Z",
+                  "startTime": "2026-12-01T17:33:36.040Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -645,7 +849,7 @@
           ],
           "id": "91b31c392aff5f817165-44dcd841d060e5557d76",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -661,15 +865,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 1,
-                  "parallelIndex": 1,
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5882,
+                  "duration": 3220,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:05.331Z",
+                  "startTime": "2026-12-01T17:33:36.534Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -679,7 +883,7 @@
           ],
           "id": "91b31c392aff5f817165-eadaf6d4d17cdc11b983",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -695,15 +899,15 @@
               "projectName": "chromium",
               "results": [
                 {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 5440,
+                  "duration": 3240,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:07.976Z",
+                  "startTime": "2026-12-01T17:33:39.191Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -713,7 +917,75 @@
           ],
           "id": "91b31c392aff5f817165-08ee20a9012a559835c8",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "dashboard @ small-mobile (320x568): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2615,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:39.771Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-115e4255f8f9bbdd8f48",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "dashboard @ landscape (667x375): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3013,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:42.404Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-0a86fc89b571db2fc119",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
           "column": 5
         },
         {
@@ -732,12 +1004,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 5684,
+                  "duration": 4622,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:11.248Z",
+                  "startTime": "2026-12-01T17:33:42.448Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -747,7 +1019,7 @@
           ],
           "id": "91b31c392aff5f817165-2934b8c0039e9093f962",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -766,12 +1038,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5245,
+                  "duration": 3509,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:13.450Z",
+                  "startTime": "2026-12-01T17:33:45.434Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -781,7 +1053,7 @@
           ],
           "id": "91b31c392aff5f817165-5fa45d859737edb4c6a6",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -800,12 +1072,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 4868,
+                  "duration": 3894,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:16.964Z",
+                  "startTime": "2026-12-01T17:33:47.085Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -815,7 +1087,75 @@
           ],
           "id": "91b31c392aff5f817165-5ab3a78ce24425c53020",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "report @ small-mobile (320x568): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3010,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:48.961Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-cc58d0c9ba7e383a6bec",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "report @ landscape (667x375): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 4065,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:50.990Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-2b79d983d349484648a8",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
           "column": 5
         },
         {
@@ -834,12 +1174,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 3926,
+                  "duration": 3513,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:18.723Z",
+                  "startTime": "2026-12-01T17:33:51.985Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -849,7 +1189,7 @@
           ],
           "id": "91b31c392aff5f817165-f1e1f667b06953a6e81e",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -868,12 +1208,12 @@
                   "workerIndex": 1,
                   "parallelIndex": 1,
                   "status": "passed",
-                  "duration": 3986,
+                  "duration": 3244,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:21.857Z",
+                  "startTime": "2026-12-01T17:33:55.075Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -883,7 +1223,7 @@
           ],
           "id": "91b31c392aff5f817165-49ec081ef3082712fb2b",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
           "column": 5
         },
         {
@@ -902,12 +1242,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 4676,
+                  "duration": 3136,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T17:09:22.683Z",
+                  "startTime": "2026-12-01T17:33:55.526Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -917,7 +1257,75 @@
           ],
           "id": "91b31c392aff5f817165-a680426ac22ddac45ce1",
           "file": "gui-responsive-a11y.spec.ts",
-          "line": 29,
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "chat @ small-mobile (320x568): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 3146,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:58.341Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-fa7d985a1301cfa962da",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
+          "column": 5
+        },
+        {
+          "title": "chat @ landscape (667x375): screenshot + axe",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3124,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-01T17:33:58.688Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91b31c392aff5f817165-e9efdaa2a9f21028b6c7",
+          "file": "gui-responsive-a11y.spec.ts",
+          "line": 31,
           "column": 5
         }
       ]
@@ -951,12 +1359,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 1,
                       "status": "passed",
-                      "duration": 1933,
+                      "duration": 1941,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:09:25.884Z",
+                      "startTime": "2026-12-01T17:34:01.526Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -985,12 +1393,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2167,
+                      "duration": 1669,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:09:27.420Z",
+                      "startTime": "2026-12-01T17:34:01.864Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1019,12 +1427,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 1,
                       "status": "passed",
-                      "duration": 1863,
+                      "duration": 2054,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:09:27.844Z",
+                      "startTime": "2026-12-01T17:34:03.490Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1053,12 +1461,12 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2418,
+                      "duration": 2076,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:09:29.616Z",
+                      "startTime": "2026-12-01T17:34:03.559Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1087,12 +1495,12 @@
                       "workerIndex": 1,
                       "parallelIndex": 1,
                       "status": "passed",
-                      "duration": 2215,
+                      "duration": 1933,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:09:29.738Z",
+                      "startTime": "2026-12-01T17:34:05.573Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1118,15 +1526,15 @@
                   "projectName": "chromium",
                   "results": [
                     {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2089,
+                      "duration": 1968,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-01T17:09:31.980Z",
+                      "startTime": "2026-12-01T17:34:05.666Z",
                       "annotations": [],
                       "attachments": []
                     }
@@ -1146,9 +1554,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-01T17:08:35.967Z",
-    "duration": 59189.928,
-    "expected": 29,
+    "startTime": "2026-12-01T17:33:05.445Z",
+    "duration": 63099.321,
+    "expected": 41,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0
