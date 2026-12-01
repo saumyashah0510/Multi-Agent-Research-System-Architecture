@@ -34,7 +34,7 @@ export default function Hero() {
     >
       <motion.div
         variants={containerVariants}
-        initial="hidden"
+        initial={false}
         animate="visible"
         className="max-w-[var(--container-max-width)] w-full mx-auto flex flex-col items-center"
       >
