@@ -63,6 +63,7 @@ export default defineConfig({
     },
   },
   build: {
+    target: "es2022",
     modulePreload: {
       resolveDependencies: (_filename, deps) =>
         deps.filter((dep) => !dep.includes("markdown-vendor") && !dep.includes("d3-vendor")),

@@ -64,6 +64,8 @@ export default function FeatureCard({
       <img
         src={image}
         alt={imageAlt}
+        width={270}
+        height={270}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
         decoding="async"

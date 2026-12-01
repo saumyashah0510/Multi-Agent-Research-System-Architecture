@@ -13,6 +13,8 @@ export default function Hero() {
           <img
             src={scholarisLogo}
             alt="Scholaris Logo Emblem"
+            width={64}
+            height={64}
             className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 object-contain"
           />
           <span className="font-sans-ui font-bold text-2xl sm:text-4xl md:text-5xl tracking-compact text-black">
