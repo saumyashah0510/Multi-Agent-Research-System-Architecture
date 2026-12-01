@@ -1,0 +1,69 @@
+Vitest v5.1.2 Final Frontend Test & Coverage Report (TEST-08)
+Generated: 2026-12-01
+Command: npm run test:coverage (vitest run --coverage)
+Environment: jsdom
+Coverage Provider: v8
+
+Test Files:  14 passed (14)
+Tests:       117 passed (117)
+Duration:    27.15s
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |      62 |    50.86 |    63.1 |   63.93 |                   
+ src               |       0 |      100 |       0 |       0 |                   
+  App.tsx          |       0 |      100 |       0 |       0 | 13                
+  vite-env.d.ts    |       0 |        0 |       0 |       0 |                   
+ src/components    |   21.67 |    22.94 |   17.64 |   21.87 |                   
+  Button.tsx       |       0 |        0 |       0 |       0 | 37-122            
+  ...aperModal.tsx |   25.92 |       15 |      20 |      24 | ...04,121,135-240 
+  FeatureCard.tsx  |       0 |        0 |       0 |       0 | 28-106            
+  Footer.tsx       |       0 |      100 |       0 |       0 | 5-7               
+  Hero.tsx         |       0 |      100 |       0 |       0 | 6-30              
+  ...ksSection.tsx |       0 |      100 |       0 |       0 | 5-8               
+  Navbar.tsx       |       0 |        0 |       0 |       0 | 10-381            
+  ...mmaryCard.tsx |   52.17 |    61.76 |   28.57 |   52.17 | ...,75-78,137-195 
+  ...archInput.tsx |   85.71 |    88.46 |     100 |   94.73 | 52                
+ ...omponents/auth |   40.42 |    54.28 |   77.77 |    40.9 |                   
+  AuthCard.tsx     |     100 |      100 |     100 |     100 |                   
+  ...ctedRoute.tsx |     100 |      100 |     100 |     100 |                   
+  ...inButtons.tsx |   15.15 |    30.43 |   33.33 |   16.12 | 29-55,59-76       
+ ...omponents/chat |   67.21 |    61.04 |      55 |   70.44 |                   
+  ChatMarkdown.tsx |   55.55 |    69.44 |   32.14 |   55.17 | ...19-143,156-261 
+  ReviewChat.tsx   |   69.63 |    59.74 |   63.88 |   73.64 | ...75-676,721-722 
+ ...ents/dashboard |   78.71 |    61.34 |   82.45 |   83.69 |                   
+  ...ogyMatrix.tsx |   73.07 |    56.81 |   88.23 |   78.72 | 45,66-79          
+  ...viewsView.tsx |   62.12 |    49.35 |    61.9 |   67.85 | ...55-310,340-341 
+  ...renceCard.tsx |      60 |    57.14 |     100 |   71.42 | 19-20             
+  ...ortViewer.tsx |     100 |    69.11 |     100 |     100 | 29-77,101-123,200 
+  paper-grid.tsx   |     100 |    74.24 |     100 |     100 | ...29,155-179,194 
+ ...mponents/graph |   71.82 |    59.63 |   81.08 |   73.48 |                   
+  ...edgeGraph.tsx |   71.82 |    59.63 |   81.08 |   73.48 | ...39-542,547-548 
+ ...nents/pipeline |   46.72 |    32.15 |   45.83 |   46.08 |                   
+  ...mProgress.tsx |   95.45 |    76.78 |   83.33 |   95.23 | 136               
+  ...hProgress.tsx |       0 |        0 |       0 |       0 | 33-258            
+  RetryBanner.tsx  |   97.14 |     97.5 |     100 |     100 | 49                
+  StageCard.tsx    |       0 |        0 |       0 |       0 | 32-112            
+  ...elineNode.tsx |       0 |        0 |       0 |       0 | 10-14             
+  types.ts         |     100 |      100 |     100 |     100 |                   
+ src/context       |     100 |      100 |     100 |     100 |                   
+  AuthContext.tsx  |     100 |      100 |     100 |     100 |                   
+ src/hooks         |   60.61 |    51.39 |    72.3 |   61.93 |                   
+  ...mWebSocket.ts |   42.59 |    37.82 |   54.05 |   43.96 | ...27,556,559-560 
+  ...wWebSocket.ts |   81.32 |     64.7 |   96.42 |   82.09 | ...89,393,447,464 
+ src/layouts       |       0 |        0 |       0 |       0 |                   
+  MainLayout.tsx   |       0 |        0 |       0 |       0 | 7-20              
+ src/lib           |      88 |    75.43 |   85.18 |   91.37 |                   
+  api.ts           |   93.51 |     87.5 |      84 |   97.02 | 7,14,20           
+  authRedirect.ts  |      50 |    34.61 |     100 |      50 | 32-40             
+  utils.ts         |     100 |      100 |     100 |     100 |                   
+ src/pages         |   60.09 |     50.8 |   58.22 |   62.35 |                   
+  AuthCallback.tsx |   63.71 |    47.94 |     100 |   72.16 | ...33-156,182-192 
+  Dashboard.tsx    |   45.95 |    45.34 |   38.46 |   46.93 | ...92-502,555-777 
+  Home.tsx         |       0 |      100 |       0 |       0 | 8                 
+  Login.tsx        |    91.3 |    66.66 |   83.33 |    91.3 | 27,52             
+  ReviewDetail.tsx |   73.88 |     60.4 |      70 |   75.59 | ...41-249,256-277 
+  Signup.tsx       |   89.28 |       60 |   85.71 |   89.28 | 28,46,58          
+-------------------|---------|----------|---------|---------|-------------------
