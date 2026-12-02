@@ -240,6 +240,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
   const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const simulationRef = useRef<d3.Simulation<GraphNode, RenderedGraphLink> | null>(null);
   const selectedNodeRef = useRef<GraphNode | null>(null);
+  const hoveredNodeRef = useRef<GraphNode | null>(null);
   const activeFiltersRef = useRef(activeFilters);
   const highlightFnRef = useRef<((node: GraphNode | null) => void) | null>(null);
   const updateLabelsFnRef = useRef<((selected: GraphNode | null) => void) | null>(null);
@@ -481,7 +482,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
       applyFiltersFnRef.current();
     }
     if (highlightFnRef.current) {
-      highlightFnRef.current(selectedNodeRef.current);
+      highlightFnRef.current(hoveredNodeRef.current ?? selectedNodeRef.current);
     }
   }, [activeFilters]);
 
@@ -521,9 +522,15 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     if (!simulationRef.current || !svgRef.current || !data?.nodes?.length) return;
     const { width, height } = dimensions;
     const nodeCount = data.nodes.length;
-    const { clusterStrength } = getSimulationParams(nodeCount, width, height);
+    const { linkDistance, clusterStrength } = getSimulationParams(nodeCount, width, height);
 
     d3.select(svgRef.current).attr("viewBox", `0 0 ${width} ${height}`);
+    const linkForce = simulationRef.current.force<
+      d3.ForceLink<GraphNode, RenderedGraphLink>
+    >("link");
+    if (linkForce) {
+      linkForce.distance((d) => (d.pairTotal > 1 ? linkDistance * 1.12 : linkDistance));
+    }
     simulationRef.current.force("center", d3.forceCenter(width / 2, height / 2));
     simulationRef.current.force(
       "clusterX",
@@ -849,15 +856,18 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
 
     highlightFnRef.current = applyHighlight;
 
-    if (selectedNodeRef.current) {
-      applyHighlight(selectedNodeRef.current);
+    const initialHighlightNode = hoveredNodeRef.current ?? selectedNodeRef.current;
+    if (initialHighlightNode) {
+      applyHighlight(initialHighlightNode);
     }
 
     nodeElements
       .on("mouseenter", (_event, d) => {
+        hoveredNodeRef.current = d;
         applyHighlight(d);
       })
       .on("mouseleave", () => {
+        hoveredNodeRef.current = null;
         applyHighlight(selectedNodeRef.current);
       })
       .on("click", (_event, d) => {
@@ -904,6 +914,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
       svg.selectAll("*").remove();
       simulationRef.current = null;
       zoomBehaviorRef.current = null;
+      hoveredNodeRef.current = null;
       highlightFnRef.current = null;
       updateLabelsFnRef.current = null;
       applyFiltersFnRef.current = null;
@@ -947,8 +958,8 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
 
   const totalConnectionsDisplay =
     visibleLinkCount === preparedLinks.length
-      ? data?.total_links ?? preparedLinks.length
-      : `${visibleLinkCount} / ${data?.total_links ?? preparedLinks.length}`;
+      ? preparedLinks.length
+      : `${visibleLinkCount} / ${preparedLinks.length}`;
 
   return (
     <div
@@ -1466,43 +1477,45 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
               }}
               className="relative md:absolute md:bottom-3 md:left-4 w-full md:w-auto md:max-w-2xl flex flex-col gap-1.5 backdrop-blur-xs px-3.5 py-2.5 md:py-2 border-t md:border rounded-none md:rounded-[var(--radius-md)] text-xs z-10"
             >
-              {uniqueClusters.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                  <span
-                    style={{ color: "var(--text-secondary)" }}
-                    className="font-semibold uppercase tracking-wider text-[11px]"
-                  >
-                    Thematic Clusters:
-                  </span>
-                  {uniqueClusters.map((clusterName, cIdx) => (
-                    <div key={clusterName} className="flex items-center gap-1.5">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
-                        style={{
-                          backgroundColor:
-                            CLUSTER_COLORS[cIdx % CLUSTER_COLORS.length] ?? DEFAULT_COLOR,
-                        }}
-                      />
-                      <span
-                        style={{ color: "var(--text-primary)" }}
-                        className="truncate max-w-[130px] sm:max-w-[170px] font-medium text-xs"
-                        title={clusterName}
-                      >
-                        {clusterName}
-                      </span>
-                    </div>
-                  ))}
-                  <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                {uniqueClusters.length > 0 && (
+                  <>
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
-                      style={{ backgroundColor: ISOLATED_NODE_COLOR }}
-                    />
-                    <span style={{ color: "var(--text-secondary)" }} className="font-medium text-xs">
-                      Isolated / Unclassified
+                      style={{ color: "var(--text-secondary)" }}
+                      className="font-semibold uppercase tracking-wider text-[11px]"
+                    >
+                      Thematic Clusters:
                     </span>
-                  </div>
+                    {uniqueClusters.map((clusterName, cIdx) => (
+                      <div key={clusterName} className="flex items-center gap-1.5">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
+                          style={{
+                            backgroundColor:
+                              CLUSTER_COLORS[cIdx % CLUSTER_COLORS.length] ?? DEFAULT_COLOR,
+                          }}
+                        />
+                        <span
+                          style={{ color: "var(--text-primary)" }}
+                          className="truncate max-w-[130px] sm:max-w-[170px] font-medium text-xs"
+                          title={clusterName}
+                        >
+                          {clusterName}
+                        </span>
+                      </div>
+                    ))}
+                  </>
+                )}
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
+                    style={{ backgroundColor: ISOLATED_NODE_COLOR }}
+                  />
+                  <span style={{ color: "var(--text-secondary)" }} className="font-medium text-xs">
+                    Isolated / Unclassified
+                  </span>
                 </div>
-              )}
+              </div>
 
               <div className="flex flex-wrap items-center gap-3 text-[11px] pt-1 border-t border-[var(--border-subtle)]">
                 <span

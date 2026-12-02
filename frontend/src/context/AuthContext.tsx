@@ -64,6 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(profile);
       } catch (err) {
         if (previewActive) {
+          clearAuthToken();
           setToken(LOCAL_PREVIEW_SESSION_TOKEN);
           setUser(LOCAL_PREVIEW_USER);
         } else {

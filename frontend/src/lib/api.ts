@@ -62,7 +62,7 @@ export async function getReviewStatus(reviewId: string) {
     if (!res.ok) {
       throw new Error(`Failed to fetch review status: ${res.statusText}`);
     }
-    return res.json();
+    return await res.json();
   } catch (err) {
     if (isLocalPreviewEnabled()) {
       return getLocalPreviewReviewStatus(reviewId);
@@ -147,7 +147,7 @@ export async function sendReviewChatMessage(
       }
       throw new Error(`Failed to send chat message: ${errorDetail}`);
     }
-    return res.json();
+    return await res.json();
   } catch (err) {
     if (isLocalPreviewEnabled() && !(err instanceof DOMException && err.name === "AbortError")) {
       return getLocalPreviewChatResponse(question);
@@ -167,7 +167,7 @@ export async function fetchPastReviews(limit: number = 20) {
     if (!res.ok) {
       throw new Error(`Failed to fetch past reviews: ${res.statusText}`);
     }
-    return res.json();
+    return await res.json();
   } catch (err) {
     if (isLocalPreviewEnabled()) {
       return getLocalPreviewPastReviews();
@@ -333,7 +333,7 @@ export async function fetchReviewGraph(
     if (!res.ok) {
       throw new Error(`Failed to fetch citation knowledge graph: ${res.statusText}`);
     }
-    return res.json();
+    return await res.json();
   } catch (err) {
     if (isLocalPreviewEnabled()) {
       return getLocalPreviewReviewGraph(String(reviewId));

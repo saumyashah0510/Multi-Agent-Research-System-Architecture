@@ -215,7 +215,7 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     const papersBadge = screen.getByTestId("total-papers-badge");
     const connectionsBadge = screen.getByTestId("total-connections-badge");
     expect(papersBadge.textContent).toContain("2 Papers");
-    expect(connectionsBadge.textContent).toContain("3 Connections");
+    expect(connectionsBadge.textContent).toContain("1 Connections");
   });
 
   it("supports node selection, deselection, and legitimate clicks without blocking window", async () => {
@@ -396,7 +396,8 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     const coauthPath = container.querySelector<SVGPathElement>('path[data-relationship-type="co_authorship"]');
     const themePath = container.querySelector<SVGPathElement>('path[data-relationship-type="thematic_similarity"]');
     expect(coauthPath?.style.display).toBe("none");
-    expect(themePath?.style.display).not.toBe("none");
+    expect(themePath).toBeTruthy();
+    expect(themePath!.style.display).not.toBe("none");
   });
 
   it("displays incoming and outgoing direct citations in the inspector and highlights connected neighbors", async () => {
@@ -415,9 +416,29 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     await flush();
 
     const nodeItems = container.querySelectorAll<SVGGElement>(".node-item");
-    // Ensure nodes were placed at distinct non-overlapping coordinates
+    // Ensure nodes are placed at distinct, non-overlapping coordinates (center distance >= sum of radii)
     const coords = Array.from(nodeItems).map((el) => el.getAttribute("transform"));
     expect(new Set(coords).size).toBe(3);
+
+    const parsedNodes = Array.from(nodeItems).map((el) => {
+      const transform = el.getAttribute("transform") || "";
+      const match = /translate\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)/.exec(transform);
+      const circle = el.querySelector("circle");
+      const r = Number(circle?.getAttribute("r") || 14);
+      return {
+        x: match ? Number(match[1]) : 0,
+        y: match ? Number(match[2]) : 0,
+        r,
+      };
+    });
+    for (let i = 0; i < parsedNodes.length; i++) {
+      for (let j = i + 1; j < parsedNodes.length; j++) {
+        const a = parsedNodes[i]!;
+        const b = parsedNodes[j]!;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        expect(dist).toBeGreaterThanOrEqual(a.r + b.r);
+      }
+    }
 
     // Select paper_1
     await act(async () => {

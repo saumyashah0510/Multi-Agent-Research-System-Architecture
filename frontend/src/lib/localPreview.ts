@@ -58,6 +58,51 @@ export function getLocalPreviewPastReviews(): ReviewHistoryItem[] {
 }
 
 export function getLocalPreviewReviewStatus(reviewId: string) {
+  if (String(reviewId) === "41") {
+    return {
+      review_id: 41,
+      id: 41,
+      user_query: "[Local Preview] Retrieval-Augmented Generation for Scientific Literature Reviews",
+      status: "awaiting_user_input",
+      current_step: "awaiting_user_input",
+      created_at: "2026-11-28T14:30:00Z",
+      synthesized_review: null,
+      screened_papers: [
+        {
+          id: "101",
+          paper_id: 101,
+          title: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+          authors: ["Patrick Lewis", "Ethan Perez", "Douwe Kiela"],
+          published_year: 2020,
+          year: 2020,
+          abstract:
+            "Large pre-trained language models have been shown to store factual knowledge in their parameters, but accessing and precisely manipulating knowledge remains limited. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG).",
+          relevance_score: 0.96,
+          is_approved: true,
+          arxiv_id: "2005.11401",
+          url: "https://arxiv.org/abs/2005.11401",
+          source: "arxiv",
+        },
+        {
+          id: "102",
+          paper_id: 102,
+          title: "Dense Passage Retrieval for Open-Domain Question Answering",
+          authors: ["Vladimir Karpukhin", "Barlas Oguz", "Sewon Min"],
+          published_year: 2020,
+          year: 2020,
+          abstract:
+            "Open-domain question answering relies on efficient passage retrieval to select candidate contexts. We show that retrieval can be practically implemented using dense representations alone.",
+          relevance_score: 0.91,
+          is_approved: true,
+          arxiv_id: "2004.04906",
+          url: "https://arxiv.org/abs/2004.04906",
+          source: "arxiv",
+        },
+      ],
+      papers: [],
+    };
+  }
+
   return {
     review_id: Number(reviewId) || 42,
     id: Number(reviewId) || 42,
