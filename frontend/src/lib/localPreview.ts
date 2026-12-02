@@ -38,25 +38,23 @@ export const LOCAL_PREVIEW_USER: UserProfile = {
   created_at: "2026-12-01T00:00:00Z",
 };
 
-export function getLocalPreviewPastReviews(): { reviews: ReviewHistoryItem[] } {
-  return {
-    reviews: [
-      {
-        id: "42",
-        query: "[Local Preview] Graph Neural Networks and Transformer Architectures in Citation Analysis",
-        status: "completed",
-        paper_count: 8,
-        created_at: "2026-12-01T10:00:00Z",
-      },
-      {
-        id: "41",
-        query: "[Local Preview] Retrieval-Augmented Generation for Scientific Literature Reviews",
-        status: "completed",
-        paper_count: 5,
-        created_at: "2026-11-28T14:30:00Z",
-      },
-    ],
-  };
+export function getLocalPreviewPastReviews(): ReviewHistoryItem[] {
+  return [
+    {
+      id: "42",
+      query: "[Local Preview] Graph Neural Networks and Transformer Architectures in Citation Analysis",
+      status: "completed",
+      paper_count: 8,
+      created_at: "2026-12-01T10:00:00Z",
+    },
+    {
+      id: "41",
+      query: "[Local Preview] Retrieval-Augmented Generation for Scientific Literature Reviews",
+      status: "awaiting_approval",
+      paper_count: 5,
+      created_at: "2026-11-28T14:30:00Z",
+    },
+  ];
 }
 
 export function getLocalPreviewReviewStatus(reviewId: string) {
@@ -103,13 +101,13 @@ export function getLocalPreviewReviewStatus(reviewId: string) {
           paper_title: "Attention Is All You Need",
           methodology: "Multi-head scaled dot-product self-attention encoder-decoder.",
           findings: "Eliminates recurrence while improving parallelization and translation BLEU.",
-          limitations: "Quadratic memory complexity with sequence length.",
+          limitations: ["Quadratic memory complexity with sequence length."],
         },
         {
           paper_title: "Graph Attention Networks",
           methodology: "Masked self-attentional layers over graph neighborhoods.",
           findings: "Assigns learnable importance weights to citing/cited neighbors.",
-          limitations: "Transductive memory overhead on dense graphs.",
+          limitations: ["Transductive memory overhead on dense graphs."],
         },
       ],
       research_gaps: [
@@ -132,6 +130,83 @@ export function getLocalPreviewReviewStatus(reviewId: string) {
         },
       ],
     },
+    screened_papers: [
+      {
+        id: "1",
+        paper_id: 1,
+        title: "Attention Is All You Need",
+        authors: ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar"],
+        published_year: 2017,
+        year: 2017,
+        abstract:
+          "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms.",
+        relevance_score: 0.98,
+        is_approved: true,
+        arxiv_id: "1706.03762",
+        url: "https://arxiv.org/abs/1706.03762",
+        source: "arxiv",
+      },
+      {
+        id: "2",
+        paper_id: 2,
+        title: "BERT: Pre-training of Deep Bidirectional Transformers",
+        authors: ["Jacob Devlin", "Ming-Wei Chang", "Ashish Vaswani"],
+        published_year: 2018,
+        year: 2018,
+        abstract:
+          "We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers.",
+        relevance_score: 0.95,
+        is_approved: true,
+        arxiv_id: "1810.04805",
+        url: "https://arxiv.org/abs/1810.04805",
+        source: "arxiv",
+      },
+      {
+        id: "3",
+        paper_id: 3,
+        title: "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+        authors: ["Yinhan Liu", "Myle Ott", "Naman Goyal"],
+        published_year: 2019,
+        year: 2019,
+        abstract:
+          "Language model pretraining has led to significant performance gains, but careful comparison between different approaches is challenging.",
+        relevance_score: 0.91,
+        is_approved: true,
+        arxiv_id: "1907.11692",
+        url: "https://arxiv.org/abs/1907.11692",
+        source: "arxiv",
+      },
+      {
+        id: "4",
+        paper_id: 4,
+        title: "Graph Attention Networks",
+        authors: ["Petar Velickovic", "Guillem Cucurull", "Yoshua Bengio"],
+        published_year: 2018,
+        year: 2018,
+        abstract:
+          "We present graph attention networks (GATs), novel neural network architectures that operate on graph-structured data, leveraging masked self-attentional layers.",
+        relevance_score: 0.94,
+        is_approved: true,
+        arxiv_id: "1710.10903",
+        url: "https://arxiv.org/abs/1710.10903",
+        source: "arxiv",
+      },
+      {
+        id: "5",
+        paper_id: 5,
+        title: "Semi-Supervised Classification with Graph Convolutional Networks",
+        authors: ["Thomas N. Kipf", "Max Welling"],
+        published_year: 2017,
+        year: 2017,
+        abstract:
+          "We present a scalable approach for semi-supervised learning on graph-structured data that is based on an efficient variant of convolutional neural networks.",
+        relevance_score: 0.92,
+        is_approved: true,
+        arxiv_id: "1609.02907",
+        url: "https://arxiv.org/abs/1609.02907",
+        source: "arxiv",
+      },
+    ],
     papers: [
       {
         id: 1,
