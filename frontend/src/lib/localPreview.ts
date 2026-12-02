@@ -1,0 +1,280 @@
+import type {
+  ChatResponse,
+  CitationGraphResponse,
+  ReviewHistoryItem,
+  UserProfile,
+} from "../types";
+
+export const LOCAL_PREVIEW_SESSION_TOKEN = "local-preview-dev-session";
+
+/**
+ * Local-only development preview guard.
+ * Activates ONLY when:
+ * 1. Vite is running in development mode (import.meta.env.DEV === true; stripped in production builds)
+ * 2. VITE_LOCAL_PREVIEW_MODE === "true"
+ * 3. Browser hostname is strictly localhost or 127.0.0.1
+ */
+export function isLocalPreviewEnabled(): boolean {
+  if (!import.meta.env.DEV) {
+    return false;
+  }
+  if (import.meta.env.VITE_LOCAL_PREVIEW_MODE !== "true") {
+    return false;
+  }
+  if (typeof window === "undefined" || !window.location) {
+    return false;
+  }
+  const host = window.location.hostname;
+  return host === "localhost" || host === "127.0.0.1";
+}
+
+export const LOCAL_PREVIEW_USER: UserProfile = {
+  id: 0,
+  email: "preview@localhost.local",
+  name: "Local Preview Researcher",
+  avatar_url: null,
+  auth_provider: "local_preview",
+  is_active: true,
+  created_at: "2026-12-01T00:00:00Z",
+};
+
+export function getLocalPreviewPastReviews(): { reviews: ReviewHistoryItem[] } {
+  return {
+    reviews: [
+      {
+        id: "42",
+        query: "[Local Preview] Graph Neural Networks and Transformer Architectures in Citation Analysis",
+        status: "completed",
+        paper_count: 8,
+        created_at: "2026-12-01T10:00:00Z",
+      },
+      {
+        id: "41",
+        query: "[Local Preview] Retrieval-Augmented Generation for Scientific Literature Reviews",
+        status: "completed",
+        paper_count: 5,
+        created_at: "2026-11-28T14:30:00Z",
+      },
+    ],
+  };
+}
+
+export function getLocalPreviewReviewStatus(reviewId: string) {
+  return {
+    review_id: Number(reviewId) || 42,
+    id: Number(reviewId) || 42,
+    user_query: "[Local Preview] Graph Neural Networks and Transformer Architectures in Citation Analysis",
+    status: "completed",
+    current_step: "completed",
+    created_at: "2026-12-01T10:00:00Z",
+    synthesized_review: {
+      title: "[Local Preview Mock Data] Literature Synthesis: Graph & Transformer Models",
+      executive_summary:
+        "This is local development preview data rendered because the backend API is unavailable or unauthenticated in local preview mode. Connect the FastAPI backend to inspect live review data.",
+      thematic_clusters: [
+        {
+          theme: "Transformers & Self-Attention",
+          description: "Foundational attention architectures and bidirectional pre-training.",
+          citations: [
+            "Attention Is All You Need",
+            "BERT: Pre-training of Deep Bidirectional Transformers",
+            "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+          ],
+        },
+        {
+          theme: "Graph Representation Learning",
+          description: "Message passing and attention over citation networks.",
+          citations: [
+            "Graph Attention Networks",
+            "Semi-Supervised Classification with Graph Convolutional Networks",
+            "Inductive Representation Learning on Large Graphs",
+          ],
+        },
+        {
+          theme: "Retrieval-Augmented Synthesis",
+          description: "Dense passage retrieval and grounded scientific generation.",
+          citations: [
+            "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+          ],
+        },
+      ],
+      methodology_matrix: [
+        {
+          paper_title: "Attention Is All You Need",
+          methodology: "Multi-head scaled dot-product self-attention encoder-decoder.",
+          findings: "Eliminates recurrence while improving parallelization and translation BLEU.",
+          limitations: "Quadratic memory complexity with sequence length.",
+        },
+        {
+          paper_title: "Graph Attention Networks",
+          methodology: "Masked self-attentional layers over graph neighborhoods.",
+          findings: "Assigns learnable importance weights to citing/cited neighbors.",
+          limitations: "Transductive memory overhead on dense graphs.",
+        },
+      ],
+      research_gaps: [
+        "[Local Preview] Limited cross-domain evaluation combining citation directionality with semantic retrieval.",
+      ],
+      conclusion:
+        "Local preview session active. All UI routes, Citation Knowledge Graph, and Inspector interactions are available.",
+      references: [
+        {
+          title: "Attention Is All You Need",
+          authors: ["Ashish Vaswani", "Noam Shazeer"],
+          year: 2017,
+          url: "https://arxiv.org/abs/1706.03762",
+        },
+        {
+          title: "Graph Attention Networks",
+          authors: ["Petar Velickovic", "Guillem Cucurull"],
+          year: 2018,
+          url: "https://arxiv.org/abs/1710.10903",
+        },
+      ],
+    },
+    papers: [
+      {
+        id: 1,
+        title: "Attention Is All You Need",
+        authors: ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar"],
+        published_year: 2017,
+        relevance_score: 0.98,
+        is_approved: true,
+        arxiv_id: "1706.03762",
+      },
+      {
+        id: 2,
+        title: "BERT: Pre-training of Deep Bidirectional Transformers",
+        authors: ["Jacob Devlin", "Ming-Wei Chang", "Ashish Vaswani"],
+        published_year: 2018,
+        relevance_score: 0.95,
+        is_approved: true,
+        arxiv_id: "1810.04805",
+      },
+    ],
+  };
+}
+
+export function getLocalPreviewReviewGraph(reviewId: string): CitationGraphResponse {
+  return {
+    review_id: Number(reviewId) || 42,
+    total_nodes: 8,
+    total_links: 9,
+    nodes: [
+      {
+        id: "paper_1",
+        label: "Attention Is All You Need",
+        type: "paper",
+        year: 2017,
+        authors: ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar"],
+        relevance_score: 0.98,
+        cluster: "Transformers & Self-Attention",
+        url: "https://arxiv.org/abs/1706.03762",
+        citation_count: 95000,
+      },
+      {
+        id: "paper_2",
+        label: "BERT: Pre-training of Deep Bidirectional Transformers",
+        type: "paper",
+        year: 2018,
+        authors: ["Jacob Devlin", "Ming-Wei Chang", "Ashish Vaswani"],
+        relevance_score: 0.95,
+        cluster: "Transformers & Self-Attention",
+        url: "https://arxiv.org/abs/1810.04805",
+        citation_count: 72000,
+      },
+      {
+        id: "paper_3",
+        label: "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+        type: "paper",
+        year: 2019,
+        authors: ["Yinhan Liu", "Myle Ott", "Naman Goyal"],
+        relevance_score: 0.91,
+        cluster: "Transformers & Self-Attention",
+        url: "https://arxiv.org/abs/1907.11692",
+        citation_count: 25000,
+      },
+      {
+        id: "paper_4",
+        label: "Graph Attention Networks",
+        type: "paper",
+        year: 2018,
+        authors: ["Petar Velickovic", "Guillem Cucurull", "Yoshua Bengio"],
+        relevance_score: 0.94,
+        cluster: "Graph Representation Learning",
+        url: "https://arxiv.org/abs/1710.10903",
+        citation_count: 28000,
+      },
+      {
+        id: "paper_5",
+        label: "Semi-Supervised Classification with Graph Convolutional Networks",
+        type: "paper",
+        year: 2017,
+        authors: ["Thomas N. Kipf", "Max Welling"],
+        relevance_score: 0.92,
+        cluster: "Graph Representation Learning",
+        url: "https://arxiv.org/abs/1609.02907",
+        citation_count: 42000,
+      },
+      {
+        id: "paper_6",
+        label: "Inductive Representation Learning on Large Graphs",
+        type: "paper",
+        year: 2017,
+        authors: ["William L. Hamilton", "Rex Ying", "Jure Leskovec"],
+        relevance_score: 0.89,
+        cluster: "Graph Representation Learning",
+        url: "https://arxiv.org/abs/1706.02216",
+        citation_count: 21000,
+      },
+      {
+        id: "paper_7",
+        label: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        type: "paper",
+        year: 2020,
+        authors: ["Patrick Lewis", "Ethan Perez", "Douwe Kiela"],
+        relevance_score: 0.93,
+        cluster: "Retrieval-Augmented Synthesis",
+        url: "https://arxiv.org/abs/2005.11401",
+        citation_count: 14000,
+      },
+      {
+        id: "paper_8",
+        label: "Deep Residual Learning for Image Recognition",
+        type: "paper",
+        year: 2015,
+        authors: ["Kaiming He", "Xiangyu Zhang", "Shaoqing Ren"],
+        relevance_score: 0.78,
+        cluster: "Computer Vision Baselines",
+        url: "https://arxiv.org/abs/1512.03385",
+        citation_count: 180000,
+      },
+    ],
+    links: [
+      { source: "paper_1", target: "paper_2", type: "thematic_similarity", weight: 0.85 },
+      { source: "paper_1", target: "paper_2", type: "co_authorship", weight: 0.9 },
+      { source: "paper_2", target: "paper_1", type: "direct_citation", weight: 1.0 },
+      { source: "paper_3", target: "paper_2", type: "direct_citation", weight: 1.0 },
+      { source: "paper_2", target: "paper_3", type: "thematic_similarity", weight: 0.85 },
+      { source: "paper_4", target: "paper_5", type: "direct_citation", weight: 1.0 },
+      { source: "paper_4", target: "paper_5", type: "thematic_similarity", weight: 0.85 },
+      { source: "paper_5", target: "paper_6", type: "thematic_similarity", weight: 0.85 },
+      { source: "paper_7", target: "paper_2", type: "direct_citation", weight: 1.0 },
+    ],
+  };
+}
+
+export function getLocalPreviewChatResponse(question: string): ChatResponse {
+  return {
+    answer: `[Local Preview Mock Data] You asked: "${question}". Connect the backend API to query live pgvector embeddings. In preview mode, grounded answers cite Attention Is All You Need (2017) and Graph Attention Networks (2018).`,
+    citations: [
+      {
+        paper_id: 1,
+        title: "Attention Is All You Need",
+        section_name: "methods",
+        chunk_index: 0,
+        snippet: "Scaled dot-product attention computes weights over value vectors without recurrence.",
+      },
+    ],
+  };
+}

@@ -1,5 +1,12 @@
 // API Client Helper for Scholaris Multi-Agent Research System
 import { AuthResponse, ChatHistoryMessage, ChatResponse, CitationGraphResponse, UserProfile } from "../types";
+import {
+  getLocalPreviewChatResponse,
+  getLocalPreviewPastReviews,
+  getLocalPreviewReviewGraph,
+  getLocalPreviewReviewStatus,
+  isLocalPreviewEnabled,
+} from "./localPreview";
 
 export function getApiBaseUrl(): string {
   const envApiUrl = import.meta.env?.VITE_API_URL;
@@ -45,16 +52,23 @@ export async function createReviewTask(query: string, maxPapers: number = 10) {
 }
 
 export async function getReviewStatus(reviewId: string) {
-  const res = await fetch(`${getApiBaseUrl()}/reviews/${reviewId}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeaders(),
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch review status: ${res.statusText}`);
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/reviews/${reviewId}`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(),
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch review status: ${res.statusText}`);
+    }
+    return res.json();
+  } catch (err) {
+    if (isLocalPreviewEnabled()) {
+      return getLocalPreviewReviewStatus(reviewId);
+    }
+    throw err;
   }
-  return res.json();
 }
 
 export async function submitHumanDecision(
@@ -111,41 +125,55 @@ export async function sendReviewChatMessage(
   history: ChatHistoryMessage[] = [],
   signal?: AbortSignal
 ): Promise<ChatResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/reviews/${encodeURIComponent(reviewId)}/chat`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeaders(),
-    },
-    body: JSON.stringify({ question, history }),
-    signal,
-  });
-  if (!res.ok) {
-    let errorDetail = res.statusText || `HTTP ${res.status}`;
-    try {
-      const errorJson = await res.json();
-      if (errorJson && typeof errorJson.detail === "string") {
-        errorDetail = errorJson.detail;
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/reviews/${encodeURIComponent(reviewId)}/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(),
+      },
+      body: JSON.stringify({ question, history }),
+      signal,
+    });
+    if (!res.ok) {
+      let errorDetail = res.statusText || `HTTP ${res.status}`;
+      try {
+        const errorJson = await res.json();
+        if (errorJson && typeof errorJson.detail === "string") {
+          errorDetail = errorJson.detail;
+        }
+      } catch {
+        // Body may not be valid JSON or empty; fallback to status text
       }
-    } catch {
-      // Body may not be valid JSON or empty; fallback to status text
+      throw new Error(`Failed to send chat message: ${errorDetail}`);
     }
-    throw new Error(`Failed to send chat message: ${errorDetail}`);
+    return res.json();
+  } catch (err) {
+    if (isLocalPreviewEnabled() && !(err instanceof DOMException && err.name === "AbortError")) {
+      return getLocalPreviewChatResponse(question);
+    }
+    throw err;
   }
-  return res.json();
 }
 
 export async function fetchPastReviews(limit: number = 20) {
-  const res = await fetch(`${getApiBaseUrl()}/reviews/?limit=${limit}`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeaders(),
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch past reviews: ${res.statusText}`);
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/reviews/?limit=${limit}`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(),
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch past reviews: ${res.statusText}`);
+    }
+    return res.json();
+  } catch (err) {
+    if (isLocalPreviewEnabled()) {
+      return getLocalPreviewPastReviews();
+    }
+    throw err;
   }
-  return res.json();
 }
 
 export function getReviewPdfDownloadUrl(reviewId: string): string {
@@ -295,14 +323,21 @@ export async function retryReviewPipeline(reviewId: string | number): Promise<an
 export async function fetchReviewGraph(
   reviewId: string | number
 ): Promise<CitationGraphResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/reviews/${encodeURIComponent(reviewId)}/graph`, {
-    headers: {
-      "Content-Type": "application/json",
-      ...getAuthHeaders(),
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Failed to fetch citation knowledge graph: ${res.statusText}`);
+  try {
+    const res = await fetch(`${getApiBaseUrl()}/reviews/${encodeURIComponent(reviewId)}/graph`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...getAuthHeaders(),
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to fetch citation knowledge graph: ${res.statusText}`);
+    }
+    return res.json();
+  } catch (err) {
+    if (isLocalPreviewEnabled()) {
+      return getLocalPreviewReviewGraph(String(reviewId));
+    }
+    throw err;
   }
-  return res.json();
 }
