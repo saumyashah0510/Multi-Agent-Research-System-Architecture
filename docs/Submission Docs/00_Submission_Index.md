@@ -23,6 +23,7 @@
 | **04** | [Object Design](04_Object_Design.md) | ORM models, `AgentState`, `LazyPostgresSaver`, backend service/core classes, Pydantic DTOs, frontend context/hooks/components, and design patterns |
 | **05** | [Design Document (UML Diagrams)](05_Design_Diagrams.md) | Combined Class Diagram, End-to-End Sequence Diagram, Activity Diagram, and `ReviewStatus` State Machine Diagram |
 | **06** | [Unimplemented Requirements & Future Scope](06_Unimplemented_Requirements.md) | Scope not implemented in this release (5-style/BibTeX citation export, side-by-side PDF citation highlighter, top-level query expansion caching) |
+| **07** | [Testing & Quality Assurance Reports](Testing/README.md) | Unit & White-Box (`pytest`, `Vitest`), System (Black-Box & Acceptance), GUI (`Playwright` + `Axe`), Mutation (`StrykerJS`), and Non-Functional (`Lighthouse`, `Locust`, `OWASP ZAP`, `Bandit`) |
 
 ---
 
