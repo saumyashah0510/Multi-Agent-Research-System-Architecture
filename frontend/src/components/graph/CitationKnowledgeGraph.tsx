@@ -138,26 +138,42 @@ function getClusterTarget(
   if (idx < 0) {
     return { x: centerX, y: centerY };
   }
-  const minDim = Math.max(260, Math.min(width, height));
-  const radiusScale = nodeCount <= 12 ? 0.24 : nodeCount <= 35 ? 0.31 : 0.35;
-  const radius = minDim * radiusScale;
+  const rxScale = nodeCount <= 12 ? 0.24 : 0.31;
+  const ryScale = nodeCount <= 12 ? 0.24 : 0.29;
+  const rx = Math.max(60, width * rxScale - 24);
+  const ry = Math.max(50, height * ryScale - 24);
   const angle = (idx / clusters.length) * 2 * Math.PI - Math.PI / 2;
   return {
-    x: centerX + radius * Math.cos(angle),
-    y: centerY + radius * Math.sin(angle),
+    x: centerX + rx * Math.cos(angle),
+    y: centerY + ry * Math.sin(angle),
   };
 }
 
 function getSimulationParams(nodeCount: number, width: number, height: number) {
-  const minDim = Math.max(280, Math.min(width, height));
+  const minDim = Math.max(260, Math.min(width, height));
   const safeCount = Math.max(1, nodeCount);
-  const collideRadius = safeCount <= 15 ? 34 : safeCount <= 40 ? 36 : 38;
-  const chargeStrength = -Math.min(540, 220 + safeCount * 4.5);
+  const collideRadius =
+    minDim < 420
+      ? safeCount > 45
+        ? 16
+        : 18
+      : safeCount <= 15
+        ? 30
+        : safeCount <= 40
+          ? 25
+          : 22;
+  const chargeStrength =
+    minDim < 420
+      ? -Math.min(130, 55 + safeCount * 0.9)
+      : -Math.min(260, 120 + safeCount * 1.8);
   const linkDistance =
     safeCount <= 12
-      ? Math.max(90, Math.min(130, minDim * 0.24))
-      : Math.min(155, 105 + safeCount * 0.75);
-  const clusterStrength = safeCount <= 12 ? 0.16 : safeCount <= 35 ? 0.14 : 0.12;
+      ? Math.max(85, Math.min(120, minDim * 0.22))
+      : minDim < 420
+        ? 62
+        : Math.min(108, 72 + safeCount * 0.45);
+  const clusterStrength =
+    minDim < 420 && safeCount > 40 ? 0.07 : safeCount <= 12 ? 0.16 : 0.18;
   return { collideRadius, chargeStrength, linkDistance, clusterStrength };
 }
 
@@ -239,6 +255,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const simulationRef = useRef<d3.Simulation<GraphNode, RenderedGraphLink> | null>(null);
+  const dimensionsRef = useRef(dimensions);
   const selectedNodeRef = useRef<GraphNode | null>(null);
   const hoveredNodeRef = useRef<GraphNode | null>(null);
   const activeFiltersRef = useRef(activeFilters);
@@ -519,12 +536,21 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
 
   // Handle dynamic container resizing without destroying the active SVG or desyncing zoom
   useEffect(() => {
+    dimensionsRef.current = dimensions;
     if (!simulationRef.current || !svgRef.current || !data?.nodes?.length) return;
     const { width, height } = dimensions;
     const nodeCount = data.nodes.length;
-    const { linkDistance, clusterStrength } = getSimulationParams(nodeCount, width, height);
+    const { collideRadius, linkDistance, clusterStrength } = getSimulationParams(
+      nodeCount,
+      width,
+      height
+    );
 
     d3.select(svgRef.current).attr("viewBox", `0 0 ${width} ${height}`);
+    const collideForce = simulationRef.current.force<d3.ForceCollide<GraphNode>>("collide");
+    if (collideForce) {
+      collideForce.radius(collideRadius);
+    }
     const linkForce = simulationRef.current.force<
       d3.ForceLink<GraphNode, RenderedGraphLink>
     >("link");
@@ -545,7 +571,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         .strength(clusterStrength)
     );
 
-    simulationRef.current.alpha(0.18).restart();
+    simulationRef.current.alpha(width < 420 ? 0.35 : 0.18).restart();
   }, [dimensions, uniqueClusters, data]);
 
   // Setup D3 Force Simulation, Zoom, Drag, Multi-Edge Paths, and Highlighting
@@ -888,7 +914,54 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
       }
     });
 
+    const clampNodesToViewport = () => {
+      const { width: vw, height: vh } = dimensionsRef.current;
+      const pad = vw < 420 ? 16 : 24;
+      const maxX = Math.max(pad + 1, vw - pad);
+      const maxY = Math.max(pad + 1, vh - pad);
+      const clampNode = (n: GraphNode) => {
+        if (Number.isFinite(n.x)) {
+          n.x = Math.max(pad, Math.min(maxX, n.x as number));
+        }
+        if (Number.isFinite(n.y)) {
+          n.y = Math.max(pad, Math.min(maxY, n.y as number));
+        }
+      };
+
+      for (const n of nodes) {
+        clampNode(n);
+      }
+
+      // Resolve any boundary-compression overlaps while preserving viewport bounds
+      const minCenterDist = 30;
+      for (let pass = 0; pass < 14; pass++) {
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          if (!a || !Number.isFinite(a.x) || !Number.isFinite(a.y)) continue;
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+            const dx = (b.x as number) - (a.x as number);
+            const dy = (b.y as number) - (a.y as number);
+            const dist = Math.hypot(dx, dy);
+            if (dist < minCenterDist) {
+              const nx = dist > 1e-3 ? dx / dist : 1;
+              const ny = dist > 1e-3 ? dy / dist : 0;
+              const push = (minCenterDist - dist) * 0.52;
+              a.x = (a.x as number) - nx * push;
+              a.y = (a.y as number) - ny * push;
+              b.x = (b.x as number) + nx * push;
+              b.y = (b.y as number) + ny * push;
+              clampNode(a);
+              clampNode(b);
+            }
+          }
+        }
+      }
+    };
+
     simulation.on("tick", () => {
+      clampNodesToViewport();
       updateEdgePaths();
       nodeElements.attr("transform", (d) => {
         const nx = Number.isFinite(d.x) ? (d.x as number) : 0;
@@ -897,8 +970,12 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
       });
     });
 
-    // Run a few initial ticks so nodes & edges have valid starting coordinates immediately
-    simulation.tick(Math.min(40, 12 + nodes.length));
+    // Run initial settling ticks so nodes & edges have valid separated coordinates immediately
+    const initialTicks = Math.min(90, 25 + nodes.length);
+    for (let t = 0; t < initialTicks; t++) {
+      simulation.tick();
+      clampNodesToViewport();
+    }
     updateEdgePaths();
     nodeElements.attr("transform", (d) => {
       const nx = Number.isFinite(d.x) ? (d.x as number) : 0;
@@ -1233,7 +1310,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
           style={{
             background: "radial-gradient(ellipse at center, #FFFFFF 0%, var(--surface-page) 100%)",
           }}
-          className="relative flex-1 min-h-[320px] sm:min-h-[400px] md:min-h-[480px] [@media(max-height:520px)]:min-h-[240px] flex items-center justify-center overflow-hidden"
+          className="relative flex-1 min-h-[440px] sm:min-h-[400px] md:min-h-[480px] [@media(max-height:520px)]:min-h-[240px] flex items-center justify-center overflow-hidden"
         >
           {isLoading && (
             <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)]">
