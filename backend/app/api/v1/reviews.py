@@ -10,6 +10,7 @@ Assignee Task (Issue BE-01 / BE-03):
 import asyncio
 import inspect
 import logging
+import time
 import uuid
 from typing import Annotated, Any, Optional
 
@@ -26,6 +27,7 @@ from app.core.guardrails import enforce_query_guardrail
 from app.core.rate_limit import RateLimiter
 from app.core.security import decode_access_token
 from app.db.session import AsyncSessionLocal, get_db
+from app.models.log import ReviewLog
 from app.models.paper import Paper
 from app.models.review import LiteratureReview, ReviewStatus
 from app.models.user import User
@@ -82,6 +84,57 @@ def _check_review_access(review: Any, current_user: Optional[User]) -> None:
             )
 
 
+AUDIT_WRITE_TIMEOUT_SECONDS = 5.0
+
+
+async def _safe_publish_review_event(review_id: int | str, event_data: dict[str, Any]) -> None:
+    """Publish a real-time Redis review event without letting Redis outages break execution."""
+    try:
+        await publish_review_event(review_id, event_data)
+    except Exception as exc:
+        logger.debug("Could not publish event to Redis for review %s: %s", review_id, exc)
+
+
+async def _safe_record_audit_event(
+    review_id: int | str | None,
+    agent_name: str,
+    status: str,
+    message: str,
+    payload: Optional[dict[str, Any]] = None,
+) -> None:
+    """Safely persist audit log entry into Neon DB with a bounded timeout."""
+    if not isinstance(review_id, int) or isinstance(review_id, bool):
+        return
+
+    async def _write() -> None:
+        async with AsyncSessionLocal() as session:
+            await AuditService.record_review_event(
+                session,
+                review_id=review_id,
+                agent_name=agent_name,
+                status=status,
+                message=message,
+                payload=payload,
+            )
+
+    try:
+        await asyncio.wait_for(_write(), timeout=AUDIT_WRITE_TIMEOUT_SECONDS)
+    except asyncio.TimeoutError:
+        logger.warning(
+            "Timed out after %.1fs persisting audit log for review %s [%s]",
+            AUDIT_WRITE_TIMEOUT_SECONDS,
+            review_id,
+            agent_name,
+        )
+    except Exception as exc:
+        logger.debug(
+            "Failed to persist audit log for review %s [%s]: %s",
+            review_id,
+            agent_name,
+            exc,
+        )
+
+
 class ReviewCreateRequest(BaseModel):
     """Schema for initiating a new literature review task."""
 
@@ -98,12 +151,17 @@ class ReviewApprovalRequest(BaseModel):
 
 
 async def _run_initial_graph(
-    review_id: int,
+    review_id: int | str,
     query: str,
     citation_format: str = "APA",
     max_papers: int = 10,
 ) -> None:
     """Execute stages 1-3 of the LangGraph pipeline until human interrupt."""
+    numeric_id = (
+        review_id
+        if isinstance(review_id, int) and not isinstance(review_id, bool)
+        else (int(review_id) if str(review_id).isdigit() else None)
+    )
     initial_state: dict[str, Any] = {
         "user_query": query,
         "review_id": review_id,
@@ -115,19 +173,27 @@ async def _run_initial_graph(
     }
     config = {"configurable": {"thread_id": str(review_id)}}
 
-    try:
-        await publish_review_event(
-            review_id,
-            {
-                "event": "stage_update",
-                "stage": "QUERY_EXPANSION",
-                "status": "running",
-                "message": "Analyzing research query and classifying domains...",
-                "review_id": str(review_id),
-            },
+    await _safe_publish_review_event(
+        review_id,
+        {
+            "event": "stage_update",
+            "stage": "QUERY_EXPANSION",
+            "status": "running",
+            "message": "Analyzing research query and classifying domains...",
+            "review_id": str(review_id),
+        },
+    )
+
+    if numeric_id is not None:
+        await _safe_record_audit_event(
+            review_id=numeric_id,
+            agent_name="query_expansion",
+            status="started",
+            message="Analyzing research query and classifying domains...",
+            payload={"query": query},
         )
-    except Exception as exc:
-        logger.debug("Could not publish initial event to Redis: %s", exc)
+
+    t_stage_start = time.perf_counter()
 
     try:
         async for update in graph.astream(initial_state, config=config, stream_mode="updates"):
@@ -137,16 +203,30 @@ async def _run_initial_graph(
             if "query_expansion" in update:
                 node_out = update["query_expansion"]
                 sub_queries = node_out.get("search_queries", [])
-                try:
-                    async with AsyncSessionLocal() as session:
-                        rev = await session.get(LiteratureReview, review_id)
-                        if rev:
-                            rev.status = ReviewStatus.PAPER_DISCOVERY.value
-                            await session.commit()
-                except Exception as db_exc:
-                    logger.debug("DB status update error: %s", db_exc)
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
+                if numeric_id is not None:
+                    try:
+                        async with AsyncSessionLocal() as session:
+                            rev = await session.get(LiteratureReview, numeric_id)
+                            if rev:
+                                rev.status = ReviewStatus.PAPER_DISCOVERY.value
+                                await session.commit()
+                    except Exception as db_exc:
+                        logger.debug("DB status update error: %s", db_exc)
 
-                await publish_review_event(
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="query_expansion",
+                        status="completed",
+                        message=f"Expanded into {len(sub_queries)} academic queries",
+                        payload={
+                            "sub_queries": sub_queries,
+                            "queries_count": len(sub_queries),
+                            "duration_s": duration_s,
+                        },
+                    )
+
+                await _safe_publish_review_event(
                     review_id,
                     {
                         "event": "stage_completed",
@@ -157,7 +237,8 @@ async def _run_initial_graph(
                         "review_id": str(review_id),
                     },
                 )
-                await publish_review_event(
+                t_stage_start = time.perf_counter()
+                await _safe_publish_review_event(
                     review_id,
                     {
                         "event": "stage_update",
@@ -167,20 +248,49 @@ async def _run_initial_graph(
                         "review_id": str(review_id),
                     },
                 )
+                if numeric_id is not None:
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="paper_discovery",
+                        status="started",
+                        message="Querying arXiv, PubMed, and academic repositories...",
+                        payload={"queries_count": len(sub_queries)},
+                    )
 
             elif "paper_discovery" in update:
                 node_out = update["paper_discovery"]
                 discovered = node_out.get("discovered_papers", [])
-                try:
-                    async with AsyncSessionLocal() as session:
-                        rev = await session.get(LiteratureReview, review_id)
-                        if rev:
-                            rev.status = ReviewStatus.SCREENING.value
-                            await session.commit()
-                except Exception as db_exc:
-                    logger.debug("DB status update error: %s", db_exc)
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
+                sources: dict[str, int] = {}
+                for p in discovered:
+                    src = (p.get("source") or "arxiv").lower()
+                    sources[src] = sources.get(src, 0) + 1
 
-                await publish_review_event(
+                if numeric_id is not None:
+                    try:
+                        async with AsyncSessionLocal() as session:
+                            rev = await session.get(LiteratureReview, numeric_id)
+                            if rev:
+                                rev.status = ReviewStatus.SCREENING.value
+                                await session.commit()
+                    except Exception as db_exc:
+                        logger.debug("DB status update error: %s", db_exc)
+
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="paper_discovery",
+                        status="completed",
+                        message=f"Discovered {len(discovered)} candidate papers",
+                        payload={
+                            "total_count": len(discovered),
+                            "arxiv_count": sources.get("arxiv", 0),
+                            "pubmed_count": sources.get("pubmed", 0),
+                            "by_source": sources,
+                            "duration_s": duration_s,
+                        },
+                    )
+
+                await _safe_publish_review_event(
                     review_id,
                     {
                         "event": "stage_completed",
@@ -191,7 +301,8 @@ async def _run_initial_graph(
                         "review_id": str(review_id),
                     },
                 )
-                await publish_review_event(
+                t_stage_start = time.perf_counter()
+                await _safe_publish_review_event(
                     review_id,
                     {
                         "event": "stage_update",
@@ -201,43 +312,106 @@ async def _run_initial_graph(
                         "review_id": str(review_id),
                     },
                 )
+                if numeric_id is not None:
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="screening",
+                        status="started",
+                        message="Screening candidate papers against relevance criteria...",
+                        payload={"candidates_count": len(discovered)},
+                    )
 
             elif "screening" in update:
                 node_out = update["screening"]
                 screened = node_out.get("screened_papers", [])
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
+                scores = [
+                    p.get("relevance_score")
+                    for p in screened
+                    if p.get("relevance_score") is not None
+                ]
+                atomic_audit_committed = False
 
-                try:
-                    async with AsyncSessionLocal() as session:
-                        rev = await session.get(LiteratureReview, review_id)
-                        if rev:
-                            rev.status = ReviewStatus.AWAITING_USER_INPUT.value
-                        paper_pairs = []
-                        for p in screened:
-                            paper_obj = Paper(
-                                title=p.get("title") or "Untitled Paper",
-                                authors=p.get("authors"),
-                                abstract=p.get("abstract"),
-                                published_year=p.get("published_year") or p.get("year"),
-                                arxiv_id=p.get("arxiv_id"),
-                                doi=p.get("doi"),
-                                pubmed_id=p.get("pubmed_id"),
-                                pdf_url=p.get("pdf_url"),
-                                source=p.get("source") or "arxiv",
-                                relevance_score=float(p.get("relevance_score") or 0.0),
-                                is_approved=False,
-                                review_id=review_id,
-                            )
-                            session.add(paper_obj)
-                            paper_pairs.append((p, paper_obj))
-                        await session.commit()
-                        for p, paper_obj in paper_pairs:
-                            if getattr(paper_obj, "id", None) is not None:
-                                p["id"] = str(paper_obj.id)
-                                p["paper_id"] = str(paper_obj.id)
-                except Exception as db_exc:
-                    logger.debug("DB paper persistence error: %s", db_exc)
+                if numeric_id is not None:
+                    try:
+                        async with AsyncSessionLocal() as session:
+                            rev = await session.get(LiteratureReview, numeric_id)
+                            if rev:
+                                rev.status = ReviewStatus.AWAITING_USER_INPUT.value
+                            paper_pairs = []
+                            for p in screened:
+                                paper_obj = Paper(
+                                    title=p.get("title") or "Untitled Paper",
+                                    authors=p.get("authors"),
+                                    abstract=p.get("abstract"),
+                                    published_year=p.get("published_year") or p.get("year"),
+                                    arxiv_id=p.get("arxiv_id"),
+                                    doi=p.get("doi"),
+                                    pubmed_id=p.get("pubmed_id"),
+                                    pdf_url=p.get("pdf_url"),
+                                    source=p.get("source") or "arxiv",
+                                    relevance_score=float(p.get("relevance_score") or 0.0),
+                                    is_approved=False,
+                                    review_id=numeric_id,
+                                )
+                                session.add(paper_obj)
+                                paper_pairs.append((p, paper_obj))
+                            if rev is not None:
+                                session.add(
+                                    ReviewLog(
+                                        review_id=numeric_id,
+                                        agent_name="screening",
+                                        status="completed",
+                                        message=f"Screened {len(screened)} relevant papers",
+                                        payload={
+                                            "screened_count": len(screened),
+                                            "passed_count": len(screened),
+                                            "relevance_scores": scores,
+                                            "duration_s": duration_s,
+                                        },
+                                    )
+                                )
+                                session.add(
+                                    ReviewLog(
+                                        review_id=numeric_id,
+                                        agent_name="human_interrupt",
+                                        status="paused",
+                                        message="Awaiting human-in-the-loop candidate paper selection",
+                                        payload={"candidate_count": len(screened)},
+                                    )
+                                )
+                            await session.commit()
+                            if rev is not None:
+                                atomic_audit_committed = True
+                            for p, paper_obj in paper_pairs:
+                                if getattr(paper_obj, "id", None) is not None:
+                                    p["id"] = str(paper_obj.id)
+                                    p["paper_id"] = str(paper_obj.id)
+                    except Exception as db_exc:
+                        logger.debug("DB paper persistence error: %s", db_exc)
 
-                await publish_review_event(
+                    if not atomic_audit_committed:
+                        await _safe_record_audit_event(
+                            review_id=numeric_id,
+                            agent_name="screening",
+                            status="completed",
+                            message=f"Screened {len(screened)} relevant papers",
+                            payload={
+                                "screened_count": len(screened),
+                                "passed_count": len(screened),
+                                "relevance_scores": scores,
+                                "duration_s": duration_s,
+                            },
+                        )
+                        await _safe_record_audit_event(
+                            review_id=numeric_id,
+                            agent_name="human_interrupt",
+                            status="paused",
+                            message="Awaiting human-in-the-loop candidate paper selection",
+                            payload={"candidate_count": len(screened)},
+                        )
+
+                await _safe_publish_review_event(
                     review_id,
                     {
                         "event": "stage_completed",
@@ -248,7 +422,7 @@ async def _run_initial_graph(
                         "review_id": str(review_id),
                     },
                 )
-                await publish_review_event(
+                await _safe_publish_review_event(
                     review_id,
                     {
                         "event": "awaiting_user_input",
@@ -264,33 +438,39 @@ async def _run_initial_graph(
         logger.error(
             "Error executing initial graph for review %s: %s", review_id, exc, exc_info=True
         )
-        try:
-            async with AsyncSessionLocal() as session:
-                rev = await session.get(LiteratureReview, review_id)
-                if rev:
-                    rev.status = ReviewStatus.FAILED.value
-                    await session.commit()
-        except Exception:
-            pass
-        try:
-            await publish_review_event(
-                review_id,
-                {
-                    "event": "stage_failed",
-                    "stage": "FAILED",
-                    "status": "failed",
-                    "message": f"Initial pipeline execution error: {str(exc)}",
-                    "review_id": str(review_id),
-                },
+        if numeric_id is not None:
+            try:
+                async with AsyncSessionLocal() as session:
+                    rev = await session.get(LiteratureReview, numeric_id)
+                    if rev:
+                        rev.status = ReviewStatus.FAILED.value
+                        await session.commit()
+            except Exception:
+                pass
+            await _safe_record_audit_event(
+                review_id=numeric_id,
+                agent_name="orchestrator",
+                status="failed",
+                message=f"Initial pipeline execution error: {str(exc)}",
+                payload={"error": str(exc)},
             )
-        except Exception:
-            pass
+        await _safe_publish_review_event(
+            review_id,
+            {
+                "event": "stage_failed",
+                "stage": "FAILED",
+                "status": "failed",
+                "message": f"Initial pipeline execution error: {str(exc)}",
+                "review_id": str(review_id),
+            },
+        )
 
 
 async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> None:
     """Resume the paused LangGraph thread belonging to this review."""
     config = {"configurable": {"thread_id": str(review_id)}}
     numeric_id = int(review_id) if str(review_id).isdigit() else None
+    t_stage_start = time.perf_counter()
     try:
         snapshot = await graph.aget_state(config)
         if not snapshot.next:
@@ -301,9 +481,10 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
             stream_input = None
         else:
             decision = resume_value.get("user_decision", "continue")
+            submitted_ids = resume_value.get("approved_paper_ids", [])
             if decision == "find_more":
                 if numeric_id is not None:
-                    await publish_review_event(
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_update",
@@ -313,9 +494,16 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="query_expansion",
+                        status="started",
+                        message="Expanding search queries for additional papers...",
+                        payload={"decision": decision},
+                    )
             else:
                 if numeric_id is not None:
-                    await publish_review_event(
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_update",
@@ -325,15 +513,49 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="pdf_extraction",
+                        status="started",
+                        message="Extracting scientific section text from approved PDFs...",
+                        payload={
+                            "submitted_count": len(submitted_ids),
+                            "submitted_paper_ids": submitted_ids,
+                        },
+                    )
             stream_input = Command(resume=resume_value)
 
         async for update in graph.astream(stream_input, config=config, stream_mode="updates"):
             if not isinstance(update, dict):
                 continue
 
+            if "human_interrupt" in update:
+                node_out = update["human_interrupt"]
+                approved = node_out.get("approved_papers", [])
+                decision = node_out.get("user_decision", "continue")
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
+                if numeric_id is not None:
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="human_interrupt",
+                        status="completed",
+                        message=(
+                            f"Human review completed with decision: {decision} "
+                            f"({len(approved)} papers approved)"
+                        ),
+                        payload={
+                            "decision": decision,
+                            "user_approvals": len(approved),
+                            "approved_count": len(approved),
+                            "duration_s": duration_s,
+                        },
+                    )
+                t_stage_start = time.perf_counter()
+
             if "query_expansion" in update:
                 node_out = update["query_expansion"]
                 sub_queries = node_out.get("search_queries", [])
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
                 if numeric_id is not None:
                     try:
                         async with AsyncSessionLocal() as session:
@@ -344,7 +566,18 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                     except Exception as db_exc:
                         logger.debug("DB status error: %s", db_exc)
 
-                    await publish_review_event(
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="query_expansion",
+                        status="completed",
+                        message=f"Expanded into {len(sub_queries)} academic queries",
+                        payload={
+                            "sub_queries": sub_queries,
+                            "queries_count": len(sub_queries),
+                            "duration_s": duration_s,
+                        },
+                    )
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_completed",
@@ -355,7 +588,8 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
-                    await publish_review_event(
+                    t_stage_start = time.perf_counter()
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_update",
@@ -365,10 +599,18 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="paper_discovery",
+                        status="started",
+                        message="Querying arXiv, PubMed, and academic repositories...",
+                        payload={"queries_count": len(sub_queries)},
+                    )
 
             elif "paper_discovery" in update:
                 node_out = update["paper_discovery"]
                 discovered = node_out.get("discovered_papers", [])
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
                 if numeric_id is not None:
                     try:
                         async with AsyncSessionLocal() as session:
@@ -379,7 +621,25 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                     except Exception as db_exc:
                         logger.debug("DB status error: %s", db_exc)
 
-                    await publish_review_event(
+                    sources: dict[str, int] = {}
+                    for p in discovered:
+                        src = (p.get("source") or "arxiv").lower()
+                        sources[src] = sources.get(src, 0) + 1
+
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="paper_discovery",
+                        status="completed",
+                        message=f"Discovered {len(discovered)} candidate papers",
+                        payload={
+                            "total_count": len(discovered),
+                            "arxiv_count": sources.get("arxiv", 0),
+                            "pubmed_count": sources.get("pubmed", 0),
+                            "by_source": sources,
+                            "duration_s": duration_s,
+                        },
+                    )
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_completed",
@@ -393,7 +653,8 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
-                    await publish_review_event(
+                    t_stage_start = time.perf_counter()
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_update",
@@ -403,10 +664,24 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="screening",
+                        status="started",
+                        message="Screening candidate papers against relevance criteria...",
+                        payload={"candidates_count": len(discovered)},
+                    )
 
             elif "screening" in update:
                 node_out = update["screening"]
                 screened = node_out.get("screened_papers", [])
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
+                scores = [
+                    p.get("relevance_score")
+                    for p in screened
+                    if p.get("relevance_score") is not None
+                ]
+                atomic_audit_committed = False
                 if numeric_id is not None:
                     try:
                         async with AsyncSessionLocal() as session:
@@ -434,7 +709,34 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                                 session.add(paper_obj)
                                 paper_pairs.append((paper_data, paper_obj))
 
+                            if rev is not None:
+                                session.add(
+                                    ReviewLog(
+                                        review_id=numeric_id,
+                                        agent_name="screening",
+                                        status="completed",
+                                        message=f"Screened {len(screened)} relevant papers",
+                                        payload={
+                                            "screened_count": len(screened),
+                                            "passed_count": len(screened),
+                                            "relevance_scores": scores,
+                                            "duration_s": duration_s,
+                                        },
+                                    )
+                                )
+                                session.add(
+                                    ReviewLog(
+                                        review_id=numeric_id,
+                                        agent_name="human_interrupt",
+                                        status="paused",
+                                        message="Awaiting human-in-the-loop candidate paper selection",
+                                        payload={"candidate_count": len(screened)},
+                                    )
+                                )
+
                             await session.commit()
+                            if rev is not None:
+                                atomic_audit_committed = True
                             for paper_data, paper_obj in paper_pairs:
                                 if getattr(paper_obj, "id", None) is not None:
                                     paper_data["id"] = str(paper_obj.id)
@@ -443,7 +745,28 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                         logger.debug("DB paper persistence error: %s", db_exc)
                         raise
 
-                    await publish_review_event(
+                    if not atomic_audit_committed:
+                        await _safe_record_audit_event(
+                            review_id=numeric_id,
+                            agent_name="screening",
+                            status="completed",
+                            message=f"Screened {len(screened)} relevant papers",
+                            payload={
+                                "screened_count": len(screened),
+                                "passed_count": len(screened),
+                                "relevance_scores": scores,
+                                "duration_s": duration_s,
+                            },
+                        )
+                        await _safe_record_audit_event(
+                            review_id=numeric_id,
+                            agent_name="human_interrupt",
+                            status="paused",
+                            message="Awaiting human-in-the-loop candidate paper selection",
+                            payload={"candidate_count": len(screened)},
+                        )
+
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_completed",
@@ -457,13 +780,13 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
-                    await publish_review_event(
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "awaiting_user_input",
                             "stage": "AWAITING_USER_INPUT",
                             "status": "paused",
-                            "message": ("Awaiting human-in-the-loop candidate paper selection"),
+                            "message": "Awaiting human-in-the-loop candidate paper selection",
                             "data": {
                                 "screened_papers": screened,
                                 "total_screened": len(screened),
@@ -475,6 +798,7 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
             if "pdf_extraction" in update:
                 node_out = update["pdf_extraction"]
                 pdf_contents = node_out.get("extracted_pdf_contents", {})
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
                 if numeric_id is not None:
                     try:
                         async with AsyncSessionLocal() as session:
@@ -485,7 +809,23 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                     except Exception as db_exc:
                         logger.debug("DB status error: %s", db_exc)
 
-                    await publish_review_event(
+                    total_sections = sum(
+                        len(secs) for secs in pdf_contents.values() if isinstance(secs, dict)
+                    )
+
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="pdf_extraction",
+                        status="completed",
+                        message=f"Extracted scientific sections from {len(pdf_contents)} PDFs",
+                        payload={
+                            "cached_count": len(pdf_contents),
+                            "downloaded_count": len(pdf_contents),
+                            "pages_parsed": total_sections,
+                            "duration_s": duration_s,
+                        },
+                    )
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_completed",
@@ -496,7 +836,8 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
-                    await publish_review_event(
+                    t_stage_start = time.perf_counter()
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_update",
@@ -506,10 +847,18 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="vector_embedding",
+                        status="started",
+                        message="Generating 384D semantic embeddings and indexing in pgvector...",
+                        payload={"pdf_count": len(pdf_contents)},
+                    )
 
             elif "vector_embedding" in update:
                 node_out = update["vector_embedding"]
                 chunks_count = node_out.get("chunks_stored_count", 0)
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
                 if numeric_id is not None:
                     try:
                         async with AsyncSessionLocal() as session:
@@ -520,7 +869,19 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                     except Exception as db_exc:
                         logger.debug("DB status error: %s", db_exc)
 
-                    await publish_review_event(
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="vector_embedding",
+                        status="completed",
+                        message=f"Indexed {chunks_count} passages in pgvector",
+                        payload={
+                            "total_chunks": chunks_count,
+                            "chunks_stored_count": chunks_count,
+                            "embedding_dimensions": 384,
+                            "duration_s": duration_s,
+                        },
+                    )
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_completed",
@@ -531,7 +892,8 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
-                    await publish_review_event(
+                    t_stage_start = time.perf_counter()
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_update",
@@ -541,10 +903,19 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="gap_analysis",
+                        status="started",
+                        message="Performing comparative methodology synthesis and literature gap analysis...",
+                        payload={"chunks_count": chunks_count},
+                    )
 
             elif "gap_analysis" in update:
                 node_out = update["gap_analysis"]
                 gaps = node_out.get("research_gaps", [])
+                methods = node_out.get("methodology_matrix", [])
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
                 if numeric_id is not None:
                     try:
                         async with AsyncSessionLocal() as session:
@@ -555,7 +926,19 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                     except Exception as db_exc:
                         logger.debug("DB status error: %s", db_exc)
 
-                    await publish_review_event(
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="gap_analysis",
+                        status="completed",
+                        message=f"Mapped methodology matrix ({len(methods)} methods) and {len(gaps)} research gaps",
+                        payload={
+                            "methodologies_identified": len(methods),
+                            "open_gaps": len(gaps),
+                            "research_gaps": gaps,
+                            "duration_s": duration_s,
+                        },
+                    )
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_completed",
@@ -566,7 +949,8 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
-                    await publish_review_event(
+                    t_stage_start = time.perf_counter()
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_update",
@@ -576,10 +960,20 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="citation_verification",
+                        status="started",
+                        message="Verifying citation claims against source passages...",
+                        payload={"gaps_count": len(gaps)},
+                    )
 
             elif "citation_verification" in update:
                 node_out = update["citation_verification"]
                 verified_refs = node_out.get("verified_references", [])
+                rejected_claims = node_out.get("rejected_claims", [])
+                has_hallucinations = node_out.get("has_hallucinations", False)
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
                 if numeric_id is not None:
                     try:
                         async with AsyncSessionLocal() as session:
@@ -590,7 +984,24 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                     except Exception as db_exc:
                         logger.debug("DB status error: %s", db_exc)
 
-                    await publish_review_event(
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="citation_verification",
+                        status="completed",
+                        message=(
+                            f"Verified {len(verified_refs)} citations against source chunks "
+                            f"(Hallucinations: {has_hallucinations})"
+                        ),
+                        payload={
+                            "fact_checked_claims": len(verified_refs) + len(rejected_claims),
+                            "verified_claims": len(verified_refs),
+                            "rejected_claims": len(rejected_claims),
+                            "hallucination_status": has_hallucinations,
+                            "has_hallucinations": has_hallucinations,
+                            "duration_s": duration_s,
+                        },
+                    )
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_completed",
@@ -604,7 +1015,8 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
-                    await publish_review_event(
+                    t_stage_start = time.perf_counter()
+                    await _safe_publish_review_event(
                         numeric_id,
                         {
                             "event": "stage_update",
@@ -614,11 +1026,22 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                             "review_id": str(review_id),
                         },
                     )
+                    await _safe_record_audit_event(
+                        review_id=numeric_id,
+                        agent_name="report_synthesis",
+                        status="started",
+                        message="Synthesizing comprehensive academic literature review report...",
+                        payload={"verified_citations": len(verified_refs)},
+                    )
 
             elif "report_synthesis" in update:
                 node_out = update["report_synthesis"]
                 synthesized = node_out.get("synthesized_review", {})
+                thematic_clusters = synthesized.get("thematic_clusters", [])
+                duration_s = round(time.perf_counter() - t_stage_start, 2)
                 if numeric_id is not None:
+                    report_saved = False
+                    save_error: str | None = None
                     try:
                         async with AsyncSessionLocal() as session:
                             rev = await session.get(LiteratureReview, numeric_id)
@@ -626,29 +1049,88 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
                                 rev.synthesized_review = synthesized
                                 rev.status = ReviewStatus.COMPLETED.value
                                 await session.commit()
+                                report_saved = True
                     except Exception as db_exc:
+                        save_error = str(db_exc)
                         logger.debug("DB completion error: %s", db_exc)
 
-                    await publish_review_event(
-                        numeric_id,
-                        {
-                            "event": "stage_completed",
-                            "stage": "REPORT_SYNTHESIS",
-                            "status": "completed",
-                            "message": "Literature review report synthesized successfully",
-                            "review_id": str(review_id),
-                        },
-                    )
-                    await publish_review_event(
-                        numeric_id,
-                        {
-                            "event": "completed",
-                            "stage": "COMPLETED",
-                            "status": "completed",
-                            "message": "Literature review pipeline completed",
-                            "review_id": str(review_id),
-                        },
-                    )
+                    if report_saved:
+                        await _safe_publish_review_event(
+                            numeric_id,
+                            {
+                                "event": "stage_completed",
+                                "stage": "REPORT_SYNTHESIS",
+                                "status": "completed",
+                                "message": "Literature review report synthesized successfully",
+                                "review_id": str(review_id),
+                            },
+                        )
+                        await _safe_record_audit_event(
+                            review_id=numeric_id,
+                            agent_name="report_synthesis",
+                            status="completed",
+                            message="Literature review report synthesized successfully",
+                            payload={
+                                "chapters_generated": len(thematic_clusters),
+                                "tokens_consumed": synthesized.get("tokens_consumed") or 0,
+                                "export_status": "ready",
+                                "duration_s": duration_s,
+                            },
+                        )
+                        await _safe_publish_review_event(
+                            numeric_id,
+                            {
+                                "event": "completed",
+                                "stage": "COMPLETED",
+                                "status": "completed",
+                                "message": "Literature review pipeline completed",
+                                "review_id": str(review_id),
+                            },
+                        )
+                        await _safe_record_audit_event(
+                            review_id=numeric_id,
+                            agent_name="report_synthesis",
+                            status="completed",
+                            message="Literature review pipeline completed",
+                            payload={"status": "completed"},
+                        )
+                    else:
+                        await _safe_record_audit_event(
+                            review_id=numeric_id,
+                            agent_name="report_synthesis",
+                            status="completed",
+                            message="Report synthesis finished, but persisting the report failed",
+                            payload={
+                                "chapters_generated": len(thematic_clusters),
+                                "tokens_consumed": synthesized.get("tokens_consumed") or 0,
+                                "export_status": "failed",
+                                "save_error": save_error or "review_not_found",
+                                "duration_s": duration_s,
+                            },
+                        )
+                        await _safe_record_audit_event(
+                            review_id=numeric_id,
+                            agent_name="orchestrator",
+                            status="failed",
+                            message=(
+                                "Failed to save synthesized report to database: "
+                                f"{save_error or 'review record not found'}"
+                            ),
+                            payload={"error": save_error or "review_not_found"},
+                        )
+                        await _safe_publish_review_event(
+                            numeric_id,
+                            {
+                                "event": "stage_failed",
+                                "stage": "FAILED",
+                                "status": "failed",
+                                "message": (
+                                    "Failed to save synthesized report: "
+                                    f"{save_error or 'review record not found'}"
+                                ),
+                                "review_id": str(review_id),
+                            },
+                        )
 
     except Exception as exc:
         logger.error("Failed to resume graph for review %s: %s", review_id, exc, exc_info=True)
@@ -674,19 +1156,23 @@ async def _resume_graph(review_id: str, resume_value: dict[str, Any] | None) -> 
             }:
                 return
 
-            try:
-                await publish_review_event(
-                    numeric_id,
-                    {
-                        "event": "stage_failed",
-                        "stage": "FAILED",
-                        "status": "failed",
-                        "message": f"Pipeline execution failed: {str(exc)}",
-                        "review_id": str(review_id),
-                    },
-                )
-            except Exception:
-                pass
+            await _safe_record_audit_event(
+                review_id=numeric_id,
+                agent_name="orchestrator",
+                status="failed",
+                message=f"Pipeline execution failed: {str(exc)}",
+                payload={"error": str(exc)},
+            )
+            await _safe_publish_review_event(
+                numeric_id,
+                {
+                    "event": "stage_failed",
+                    "stage": "FAILED",
+                    "status": "failed",
+                    "message": f"Pipeline execution failed: {str(exc)}",
+                    "review_id": str(review_id),
+                },
+            )
 
 
 async def _retry_failed_review(review_id: str) -> None:
@@ -728,10 +1214,19 @@ async def _retry_failed_review(review_id: str) -> None:
                         )
                         return
                     db_review.status = ReviewStatus.AWAITING_USER_INPUT.value
+                    session.add(
+                        ReviewLog(
+                            review_id=numeric_id,
+                            agent_name="human_interrupt",
+                            status="paused",
+                            message="Awaiting human-in-the-loop candidate paper selection",
+                            payload={"screened_count": len(screened)},
+                        )
+                    )
                     await session.commit()
                     claimed = True
 
-                await publish_review_event(
+                await _safe_publish_review_event(
                     numeric_id,
                     {
                         "event": "awaiting_user_input",
@@ -752,7 +1247,7 @@ async def _retry_failed_review(review_id: str) -> None:
                 db_review = await session.get(LiteratureReview, numeric_id, with_for_update=True)
                 if not db_review or db_review.status != ReviewStatus.FAILED.value:
                     logger.info(
-                        ("Skipping retry for review %s because its status is " "no longer failed."),
+                        ("Skipping retry for review %s because its status is no longer failed."),
                         review_id,
                     )
                     return
@@ -761,14 +1256,21 @@ async def _retry_failed_review(review_id: str) -> None:
                 await session.commit()
                 claimed = True
 
-            await publish_review_event(
+            await _safe_record_audit_event(
+                review_id=numeric_id,
+                agent_name=resuming_node,
+                status="started",
+                message=f"Resuming literature review from {resuming_node.replace('_', ' ')}...",
+                payload={"resuming_node": resuming_node},
+            )
+            await _safe_publish_review_event(
                 numeric_id,
                 {
                     "event": "stage_update",
                     "stage": resuming_node.upper(),
                     "status": "running",
                     "message": (
-                        f"Resuming literature review from " f"{resuming_node.replace('_', ' ')}..."
+                        f"Resuming literature review from {resuming_node.replace('_', ' ')}..."
                     ),
                     "review_id": str(review_id),
                 },
@@ -793,8 +1295,41 @@ async def _retry_failed_review(review_id: str) -> None:
             except Exception:
                 pass
 
+            await _safe_record_audit_event(
+                review_id=numeric_id,
+                agent_name="orchestrator",
+                status="failed",
+                message=f"Pipeline execution failed: {str(exc)}",
+                payload={"error": str(exc)},
+            )
+            await _safe_publish_review_event(
+                numeric_id,
+                {
+                    "event": "stage_failed",
+                    "stage": "FAILED",
+                    "status": "failed",
+                    "message": f"Pipeline execution failed: {str(exc)}",
+                    "review_id": str(review_id),
+                },
+            )
+        elif not claimed and numeric_id is not None:
+            verified_failed = False
             try:
-                await publish_review_event(
+                async with AsyncSessionLocal() as session:
+                    db_review = await session.get(LiteratureReview, numeric_id)
+                    if db_review and db_review.status == ReviewStatus.FAILED.value:
+                        verified_failed = True
+            except Exception:
+                pass
+            if verified_failed:
+                await _safe_record_audit_event(
+                    review_id=numeric_id,
+                    agent_name="orchestrator",
+                    status="failed",
+                    message=f"Retry failed before claiming review: {str(exc)}",
+                    payload={"error": str(exc)},
+                )
+                await _safe_publish_review_event(
                     numeric_id,
                     {
                         "event": "stage_failed",
@@ -804,8 +1339,6 @@ async def _retry_failed_review(review_id: str) -> None:
                         "review_id": str(review_id),
                     },
                 )
-            except Exception:
-                pass
 
 
 @router.post("/", summary="Submit new literature review task")
@@ -843,14 +1376,16 @@ async def create_review_task(
                 refresh_coro = refresh_res(review)
                 if inspect.isawaitable(refresh_coro):
                     await refresh_coro
-            review_id_val = getattr(review, "id", None)
+            raw_id = getattr(review, "id", None)
+            if isinstance(raw_id, int) and not isinstance(raw_id, bool):
+                review_id_val = raw_id
         except Exception as exc:
             logger.warning("Could not persist initial LiteratureReview record: %s", exc)
 
     assigned_id = review_id_val if review_id_val is not None else f"review-{uuid.uuid4().hex[:8]}"
 
     if request is not None and request.query:
-        bg_id = review_id_val if review_id_val is not None else 1
+        bg_id = review_id_val if review_id_val is not None else assigned_id
         try:
             loop = asyncio.get_running_loop()
             loop.create_task(
@@ -1031,12 +1566,24 @@ async def approve_papers(
         approved_graph_ids.update(str(x).strip() for x in request.approved_paper_ids if x)
 
     # Move status on from 'awaiting_user_input' in the database and mark approved papers.
+    num_id: int | None = None
+    review: LiteratureReview | None = None
+    approved_db_count = 0
+    db_committed = False
     if str(review_id).isdigit():
         num_id = int(review_id)
         try:
             review = await db.get(LiteratureReview, num_id)
-            if review is not None:
-                _check_review_access(review, current_user)
+        except Exception as exc:
+            logger.error("DB lookup failed during approval for review %s: %s", review_id, exc)
+            raise HTTPException(
+                status_code=503,
+                detail="Unable to verify review ownership.",
+            ) from exc
+
+        if review is not None:
+            _check_review_access(review, current_user)
+            try:
                 review.status = (
                     ReviewStatus.PDF_EXTRACTION.value
                     if request.user_decision == "continue"
@@ -1088,6 +1635,7 @@ async def approve_papers(
                                 p.is_approved = True
 
                         if p.is_approved:
+                            approved_db_count += 1
                             for ident in (
                                 str(p.id),
                                 p.title,
@@ -1100,10 +1648,30 @@ async def approve_papers(
                                     approved_graph_ids.add(str(ident).strip())
 
                 await db.commit()
-        except HTTPException:
-            raise
-        except Exception as exc:
-            logger.warning("Could not update status for review %s: %s", review_id, exc)
+                db_committed = True
+            except HTTPException:
+                raise
+            except Exception as exc:
+                logger.warning("Could not update status for review %s: %s", review_id, exc)
+
+    if num_id is not None and review is not None:
+        background_tasks.add_task(
+            _safe_record_audit_event,
+            review_id=num_id,
+            agent_name="human_interrupt",
+            status="submitted",
+            message=f"User submitted approval decision '{request.user_decision}'",
+            payload={
+                "decision": request.user_decision,
+                "submitted_count": len(request.approved_paper_ids),
+                "submitted_paper_ids": list(request.approved_paper_ids),
+                "approved_count": (
+                    approved_db_count
+                    if (db_committed and request.user_decision == "continue")
+                    else 0
+                ),
+            },
+        )
 
     background_tasks.add_task(
         _resume_graph,
@@ -1210,10 +1778,13 @@ async def get_review_audit(
     current_user: Annotated[Optional[User], Depends(get_current_user_optional)] = None,
 ) -> ReviewAuditTimelineResponse:
     """Fetch all agent lifecycle events and milestone logs recorded for a literature review."""
-    # TODO (Assignee - BE-17):
-    # 1. Check if review exists in DB
-    # 2. Call AuditService.get_review_audit_timeline(db, review_id)
-    # 3. Return ReviewAuditTimelineResponse
+    if current_user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required to view audit timeline.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     review_result = await db.execute(
         select(LiteratureReview).where(LiteratureReview.id == review_id)
     )
