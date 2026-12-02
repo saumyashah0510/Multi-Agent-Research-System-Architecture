@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 settings = Settings()
 
 ARXIV_API_URL = "https://export.arxiv.org/api/query"
+OPENALEX_API_URL = "https://api.openalex.org/works"
+OPENALEX_ARXIV_SOURCE_ID = "S4306400194"
 PUBMED_SEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
 PUBMED_FETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
 CROSSREF_API_URL = "https://api.crossref.org/works"
@@ -65,8 +67,21 @@ async def _request_with_retries(
                 await asyncio.sleep(backoff)
                 continue
 
+            if response.status_code == 403:
+                # 403 Forbidden is an IP/auth block; fail fast so fallbacks can run immediately.
+                response.raise_for_status()
+
             response.raise_for_status()
             return response
+
+        except httpx.HTTPStatusError as exc:
+            if exc.response is not None and exc.response.status_code == 403:
+                raise
+            if attempt == retries - 1:
+                raise
+
+            backoff = max(3.5, 2.0**attempt)
+            await asyncio.sleep(backoff)
 
         except httpx.HTTPError:
             if attempt == retries - 1:
@@ -76,6 +91,99 @@ async def _request_with_retries(
             await asyncio.sleep(backoff)
 
     raise httpx.HTTPError("Request failed after retries")
+
+
+def _reconstruct_openalex_abstract(inverted_index: Dict[str, List[int]] | None) -> str:
+    """Rebuild plain-text abstract from OpenAlex inverted-index word positions."""
+    if not isinstance(inverted_index, dict) or not inverted_index:
+        return ""
+
+    positions: list[tuple[int, str]] = []
+    for word, idxs in inverted_index.items():
+        if not isinstance(word, str) or not isinstance(idxs, list):
+            continue
+        for pos in idxs:
+            if isinstance(pos, int):
+                positions.append((pos, word))
+
+    if not positions:
+        return ""
+
+    positions.sort(key=lambda item: item[0])
+    return " ".join(word for _, word in positions)
+
+
+async def _search_arxiv_via_openalex(
+    client: httpx.AsyncClient,
+    query: str,
+    max_results: int,
+) -> List[Dict[str, Any]]:
+    """Fallback to OpenAlex's arXiv index when export.arxiv.org returns 403."""
+    per_page = min(max(int(max_results), 1), 25)
+    response = await _request_with_retries(
+        client,
+        OPENALEX_API_URL,
+        params={
+            "search": query,
+            "filter": f"primary_location.source.id:{OPENALEX_ARXIV_SOURCE_ID}",
+            "per-page": per_page,
+            "select": (
+                "id,title,publication_date,doi,ids,primary_location,"
+                "abstract_inverted_index,authorships"
+            ),
+        },
+        headers={"User-Agent": ACADEMIC_USER_AGENT},
+    )
+    payload = response.json()
+    works = payload.get("results") or []
+    results: List[Dict[str, Any]] = []
+
+    for work in works:
+        if not isinstance(work, dict):
+            continue
+        title = (work.get("title") or "").strip()
+        if not title:
+            continue
+
+        abstract = _reconstruct_openalex_abstract(work.get("abstract_inverted_index"))
+        publication_date = (work.get("publication_date") or "").strip()
+
+        raw_doi = (work.get("doi") or "").strip()
+        doi = raw_doi.removeprefix("https://doi.org/").removeprefix("http://doi.org/") or None
+
+        ids_map = work.get("ids") or {}
+        arxiv_url = (ids_map.get("arxiv") or "").strip()
+        arxiv_id = arxiv_url.rsplit("/", 1)[-1] if arxiv_url else None
+        if not arxiv_id and doi and "arxiv." in doi.lower():
+            arxiv_id = doi.lower().split("arxiv.", 1)[-1] or None
+
+        primary_loc = work.get("primary_location") or {}
+        pdf_url = (primary_loc.get("pdf_url") or "").strip() or None
+        if not pdf_url and arxiv_id:
+            pdf_url = f"https://arxiv.org/pdf/{arxiv_id}"
+
+        authors: list[str] = []
+        for authorship in work.get("authorships") or []:
+            if isinstance(authorship, dict):
+                author_info = authorship.get("author") or {}
+                name = (author_info.get("display_name") or "").strip()
+                if name:
+                    authors.append(name)
+
+        results.append(
+            {
+                "title": title,
+                "authors": authors,
+                "abstract": abstract,
+                "publication_date": publication_date,
+                "arxiv_id": arxiv_id,
+                "doi": doi,
+                "pdf_url": pdf_url,
+                "source": "arxiv",
+            }
+        )
+
+    return results
 
 
 async def _search_arxiv(
@@ -174,6 +282,17 @@ async def _search_arxiv(
             )
 
         return results
+
+    except httpx.HTTPStatusError as exc:
+        if exc.response is not None and exc.response.status_code == 403:
+            logger.warning(
+                "ArXiv returned 403 Forbidden for query '%s'; "
+                "falling back to OpenAlex arXiv index.",
+                query,
+            )
+            return await _search_arxiv_via_openalex(client, query, max_results)
+        logger.warning("ArXiv search failed for query '%s': %s", query, exc)
+        raise
 
     except (httpx.HTTPError, ET.ParseError) as exc:
         logger.warning("ArXiv search failed for query '%s': %s", query, exc)
