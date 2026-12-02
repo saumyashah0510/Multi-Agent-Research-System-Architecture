@@ -215,7 +215,7 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     const papersBadge = screen.getByTestId("total-papers-badge");
     const connectionsBadge = screen.getByTestId("total-connections-badge");
     expect(papersBadge.textContent).toContain("2 Papers");
-    expect(connectionsBadge.textContent).toContain("3 Connections");
+    expect(connectionsBadge.textContent).toContain("1 Connections");
   });
 
   it("supports node selection, deselection, and legitimate clicks without blocking window", async () => {
@@ -332,5 +332,123 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     await flush();
 
     expect(screen.getByText("Database connection timed out")).toBeTruthy();
+  });
+
+  it("renders separate curved paths and distinct styles for parallel relationships and deduplicates identical edges", async () => {
+    vi.mocked(fetchReviewGraph).mockResolvedValueOnce({
+      review_id: 42,
+      total_nodes: 3,
+      total_links: 5,
+      nodes: mockGraphData.nodes,
+      links: [
+        { source: "paper_1", target: "paper_2", type: "thematic_similarity", weight: 0.85 },
+        { source: "paper_2", target: "paper_1", type: "thematic_similarity", weight: 0.85 }, // Duplicate undirected
+        { source: "paper_1", target: "paper_2", type: "co_authorship", weight: 0.9 },
+        { source: "paper_1", target: "paper_2", type: "direct_citation", weight: 1.0 },
+        { source: "paper_2", target: "paper_1", type: "direct_citation", weight: 1.0 }, // Reverse directed citation kept
+      ],
+    });
+
+    const { container } = render(<CitationKnowledgeGraph reviewId="42" />);
+    await flush();
+
+    // 4 unique edges remain after deduplicating the duplicate undirected thematic_similarity
+    const paths = container.querySelectorAll<SVGPathElement>(".graph-link");
+    expect(paths.length).toBe(4);
+
+    // Parallel edges between the same pair use quadratic Bezier curves ('Q')
+    const dAttrs = Array.from(paths).map((p) => p.getAttribute("d") || "");
+    expect(dAttrs.some((d) => d.includes("Q"))).toBe(true);
+
+    // Distinct visual styles per relationship type
+    const citationPaths = container.querySelectorAll('path[data-relationship-type="direct_citation"]');
+    const coauthorPaths = container.querySelectorAll('path[data-relationship-type="co_authorship"]');
+    const themePaths = container.querySelectorAll('path[data-relationship-type="thematic_similarity"]');
+    expect(citationPaths.length).toBe(2);
+    expect(coauthorPaths.length).toBe(1);
+    expect(themePaths.length).toBe(1);
+
+    expect(citationPaths[0]?.getAttribute("marker-end")).toContain("arrow-citation");
+    expect(citationPaths[0]?.getAttribute("stroke-dasharray")).toBeNull();
+    expect(coauthorPaths[0]?.getAttribute("stroke-dasharray")).toBe("6,4");
+    expect(themePaths[0]?.getAttribute("stroke-dasharray")).toBe("2,4");
+  });
+
+  it("toggles relationship filters independently without recreating the simulation and updates visible counts", async () => {
+    const { container } = render(<CitationKnowledgeGraph reviewId="42" />);
+    await flush();
+
+    // Direct citation unavailable notice when API provides no direct_citation links
+    expect(screen.getByTestId("direct-citations-unavailable")).toBeTruthy();
+
+    const coauthToggle = screen.getByTestId("filter-co_authorship");
+    const themeToggle = screen.getByTestId("filter-thematic_similarity");
+    expect(coauthToggle.getAttribute("aria-pressed")).toBe("true");
+    expect(themeToggle.getAttribute("aria-pressed")).toBe("true");
+
+    // Hide co_authorship
+    await act(async () => {
+      fireEvent.click(coauthToggle);
+    });
+    expect(coauthToggle.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("total-connections-badge").textContent).toContain("1 / 2 Connections");
+
+    const coauthPath = container.querySelector<SVGPathElement>('path[data-relationship-type="co_authorship"]');
+    const themePath = container.querySelector<SVGPathElement>('path[data-relationship-type="thematic_similarity"]');
+    expect(coauthPath?.style.display).toBe("none");
+    expect(themePath).toBeTruthy();
+    expect(themePath!.style.display).not.toBe("none");
+  });
+
+  it("displays incoming and outgoing direct citations in the inspector and highlights connected neighbors", async () => {
+    vi.mocked(fetchReviewGraph).mockResolvedValueOnce({
+      review_id: 42,
+      total_nodes: 3,
+      total_links: 2,
+      nodes: mockGraphData.nodes,
+      links: [
+        { source: "paper_1", target: "paper_2", type: "direct_citation", weight: 1.0 },
+        { source: "paper_3", target: "paper_1", type: "direct_citation", weight: 1.0 },
+      ],
+    });
+
+    const { container } = render(<CitationKnowledgeGraph reviewId="42" />);
+    await flush();
+
+    const nodeItems = container.querySelectorAll<SVGGElement>(".node-item");
+    // Ensure nodes are placed at distinct, non-overlapping coordinates (center distance >= sum of radii)
+    const coords = Array.from(nodeItems).map((el) => el.getAttribute("transform"));
+    expect(new Set(coords).size).toBe(3);
+
+    const parsedNodes = Array.from(nodeItems).map((el) => {
+      const transform = el.getAttribute("transform") || "";
+      const match = /translate\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)/.exec(transform);
+      const circle = el.querySelector("circle");
+      const r = Number(circle?.getAttribute("r") || 14);
+      return {
+        x: match ? Number(match[1]) : 0,
+        y: match ? Number(match[2]) : 0,
+        r,
+      };
+    });
+    for (let i = 0; i < parsedNodes.length; i++) {
+      for (let j = i + 1; j < parsedNodes.length; j++) {
+        const a = parsedNodes[i]!;
+        const b = parsedNodes[j]!;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        expect(dist).toBeGreaterThanOrEqual(a.r + b.r);
+      }
+    }
+
+    // Select paper_1
+    await act(async () => {
+      fireEvent.click(nodeItems[0]!);
+    });
+
+    const citationsSection = screen.getByTestId("inspector-direct-citations");
+    expect(citationsSection.textContent).toContain("Outgoing Citations (1)");
+    expect(citationsSection.textContent).toContain("BERT: Pre-training of Deep Bidirectional Transformers");
+    expect(citationsSection.textContent).toContain("Incoming Citations (1)");
+    expect(citationsSection.textContent).toContain("Deep Residual Learning for Image Recognition");
   });
 });
