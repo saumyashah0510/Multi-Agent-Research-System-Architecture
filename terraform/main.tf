@@ -22,6 +22,24 @@ resource "aws_s3_bucket_cors_configuration" "pdf_storage_cors" {
   }
 }
 
+resource "aws_s3_bucket_policy" "pdf_storage_public_promo" {
+  bucket     = aws_s3_bucket.pdf_storage.id
+  depends_on = [aws_s3_bucket_public_access_block.pdf_storage_access]
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "PublicReadPromoAssetsOnly"
+        Effect    = "Allow"
+        Principal = "*"
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.pdf_storage.arn}/public/*"
+      }
+    ]
+  })
+}
+
 # 2. AWS Security Group (Firewall Rules for EC2)
 resource "aws_security_group" "ec2_sg" {
   name        = "${var.app_name}-ec2-sg"
