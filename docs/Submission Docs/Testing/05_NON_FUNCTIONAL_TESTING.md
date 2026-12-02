@@ -54,9 +54,36 @@ Initial pre-optimization LCP measured `3.23 s`–`20.9 s`. The following optimiz
 
 ---
 
-## 3. Pending Non-Functional Tasks (`TEST-06` & `TEST-11`)
+## 3. Backend Load Testing (`Locust` — `TEST-11`, PR #181)
+
+- **Script:** `tests/load/locustfile.py` (uses `LOAD_TEST_EMAIL` / `LOAD_TEST_PASSWORD` env vars, shares one login JWT across virtual users, `wait_time = between(1, 3)`).
+- **Load Profile & Isolation:** `25` concurrent virtual users, ramp `5/s`, `1 minute` duration against `http://127.0.0.1:8000` with local Docker Postgres (`pgvector`) + Redis and `GEMINI`, `GROQ`, and `LANGCHAIN` keys blanked (**0 live AI tokens used**).
+- **Source Artifacts:** `docs/testing-reports/non-functional/locust_stats.csv`, `docs/testing-reports/non-functional/locust_report.html` (added in PR #181).
+
+| Endpoint | Requests | Failures | Median | Avg | p95 | p99 | Max | Req/s |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `GET /api/v1/health` | 356 | 0 | 12 ms | 12.2 ms | 18 ms | 30 ms | 49 ms | 6.00 |
+| `GET /api/v1/reviews` | 251 | 0 | 13 ms | 14.1 ms | 18 ms | 46 ms | 65 ms | 4.23 |
+| `GET /api/v1/auth/me` | 119 | 0 | 12 ms | 13.1 ms | 22 ms | 43 ms | 45 ms | 2.01 |
+| **Aggregated** | **726** | **0 (0.0%)** | **12 ms** | **13.0 ms** | **19 ms** | **31 ms** | **65 ms** | **12.24** |
+
+> *Environment Note:* Measured against local Docker Postgres/Redis to benchmark FastAPI + ORM/Redis throughput safely without straining free-tier NeonDB/Upstash quotas.
+
+---
+
+## 4. Dynamic Security Scan (`OWASP ZAP Baseline` — `TEST-11`, PR #181)
+
+- **Target:** `http://host.docker.internal:8000/docs` via `ghcr.io/zaproxy/zaproxy:stable zap-baseline.py`
+- **Source Artifact:** `docs/testing-reports/non-functional/zap_baseline_report.html` (added in PR #181).
+- **Summary:** **`0 FAIL`**, **`9 WARN`** (`0 High`, `3 Medium`, `6 Low`), **`59 PASS`**, `2 Informational`.
+  - **Medium (`3`):** Missing `Content-Security-Policy` header, missing Anti-clickjacking header (`X-Frame-Options` / `frame-ancestors`), and missing Subresource Integrity (`SRI`) on Swagger CDN assets.
+  - **Low (`6`):** Cross-domain JS inclusion (Swagger CDN), missing `COEP`, `COOP`, `CORP`, `Permissions-Policy`, and `X-Content-Type-Options` headers.
+  - **Key Takeaway:** **Zero SQL injection, XSS, SSRF, or authentication-bypass vulnerabilities** detected; all 9 warnings are standard FastAPI/Swagger response-header hardening items.
+
+---
+
+## 5. Pending Non-Functional Tasks (`TEST-06`)
 
 | Issue | Pending Task | Target Metrics / Artifacts |
 | :--- | :--- | :--- |
 | **`TEST-06` (#163)** | Export `bandit_report.txt` and run `pip-audit -r backend/requirements.txt` | `docs/testing-reports/backend/bandit_report.txt`, `pip_audit_report.txt` |
-| **`TEST-11` (#168)** | Run lightweight `Locust` load test (`10–15` concurrent users, `30–60s`, non-AI endpoints `/api/v1/health`, `/openapi.json`, `/reviews` GET with AI keys cleared) + optional Docker OWASP ZAP baseline scan | `tests/load/locustfile.py`, `locust_report.html`, `locust_stats.csv`, optional `zap_baseline_report.html` (summarize `p95`/`p99` latency & RPS here upon merge) |

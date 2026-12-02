@@ -125,6 +125,8 @@ This document details **how Unit & White-Box Testing was implemented** across bo
 | [RetryBanner.test.tsx](../../../frontend/tests/RetryBanner.test.tsx) | 17 | Retry banner messages, stage labels, retry button callbacks. |
 | [CitationKnowledgeGraph.test.tsx](../../../frontend/tests/CitationKnowledgeGraph.test.tsx) | 11 | D3 force graph mounting, node/link stats, cluster colors, empty/error states. |
 
+> *Post-`TEST-09` update:* PR #179 also added [localPreview.test.tsx](../../../frontend/tests/localPreview.test.tsx) and expanded `CitationKnowledgeGraph.test.tsx`.
+
 ### 3.3 Frontend File-by-File V8 Coverage (`frontend/final_coverage.txt`)
 
 | File (`frontend/src/...`) | % Stmts | % Branch | % Funcs | % Lines |
