@@ -224,6 +224,7 @@ export interface GraphNode {
   authors?: string[] | null;
   relevance_score?: number | null;
   cluster?: string | null;
+  clusters?: string[] | null;
   url?: string | null;
   citation_count?: number | null;
   // D3 force simulation positioning fields
