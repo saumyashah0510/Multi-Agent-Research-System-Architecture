@@ -15,9 +15,13 @@ function optimizeIndexHtml(): Plugin {
       let out = html;
 
       // Preload the above-the-fold LCP image in the initial HTML document
-      const lcpAsset = Object.keys(ctx.bundle).find(
-        (key) => key.includes("home_1") && key.endsWith(".webp"),
-      );
+      const lcpAsset =
+        Object.keys(ctx.bundle).find(
+          (key) => key.includes("promo_poster") && key.endsWith(".webp"),
+        ) ??
+        Object.keys(ctx.bundle).find(
+          (key) => key.includes("home_1") && key.endsWith(".webp"),
+        );
       if (lcpAsset) {
         out = out.replace(
           "</head>",

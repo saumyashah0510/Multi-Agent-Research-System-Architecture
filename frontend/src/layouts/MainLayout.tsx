@@ -2,6 +2,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { cn } from "../lib/utils";
+import { isLocalPreviewEnabled } from "../lib/localPreview";
 
 export default function MainLayout() {
   const location = useLocation();
@@ -30,6 +31,14 @@ export default function MainLayout() {
       }}
     >
       <Navbar />
+      {isLocalPreviewEnabled() && (
+        <div
+          data-testid="local-preview-banner"
+          className="w-full px-4 py-1.5 text-center text-xs font-medium bg-amber-50 text-amber-900 border-b border-amber-200"
+        >
+          Local Development Preview Mode (localhost only) — mock preview data is used when the backend API is unavailable.
+        </div>
+      )}
       <main className={cn("flex-1 w-full flex flex-col min-h-0", isChatWorkspace && "overflow-hidden")}>
         <Outlet />
       </main>

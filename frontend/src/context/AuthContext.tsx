@@ -17,6 +17,11 @@ import {
   registerUser,
   setAuthToken,
 } from "../lib/api";
+import {
+  isLocalPreviewEnabled,
+  LOCAL_PREVIEW_SESSION_TOKEN,
+  LOCAL_PREVIEW_USER,
+} from "../lib/localPreview";
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -37,10 +42,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    // Restore user session if token exists
+    // Restore user session if token exists (or initialize local-only dev preview session)
     const initAuth = async () => {
+      const previewActive = isLocalPreviewEnabled();
       const existingToken = getAuthToken();
       if (!existingToken) {
+        if (previewActive) {
+          setToken(LOCAL_PREVIEW_SESSION_TOKEN);
+          setUser(LOCAL_PREVIEW_USER);
+        }
+        setIsLoading(false);
+        return;
+      }
+      if (previewActive && existingToken === LOCAL_PREVIEW_SESSION_TOKEN) {
+        setUser(LOCAL_PREVIEW_USER);
         setIsLoading(false);
         return;
       }
@@ -48,10 +63,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const profile = await fetchCurrentUser();
         setUser(profile);
       } catch (err) {
-        console.warn("Session restore failed, clearing token:", err);
-        clearAuthToken();
-        setToken(null);
-        setUser(null);
+        if (previewActive) {
+          clearAuthToken();
+          setToken(LOCAL_PREVIEW_SESSION_TOKEN);
+          setUser(LOCAL_PREVIEW_USER);
+        } else {
+          console.warn("Session restore failed, clearing token:", err);
+          clearAuthToken();
+          setToken(null);
+          setUser(null);
+        }
       } finally {
         setIsLoading(false);
       }

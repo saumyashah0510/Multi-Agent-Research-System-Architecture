@@ -77,6 +77,9 @@ Thumbs.db
 /scratch/
 *.log
 
+# Local Promo Video Source (hosted on S3 to stay under 1MB Git hook limit)
+frontend/Promo_video/
+
 # Source Protection: Explicitly prevent Git from ever ignoring application source files
 !**/src/**
 !**/src/**/*

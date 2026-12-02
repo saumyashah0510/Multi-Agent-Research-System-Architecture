@@ -1,21 +1,16 @@
 /**
  * CitationKnowledgeGraph Component
  *
- * Implements Issue [FE-14]: Interactive D3.js Citation Knowledge Graph
- * - Interactive D3 force simulation with collision avoidance, center pull, and link tension
- * - Actual thematic cluster grouping force (cluster attraction towards spatial centroids)
- * - Dynamic responsiveness via ResizeObserver measuring container dimensions
- * - Categorical cluster color distribution (#3B82F6, #10B981, #8B5CF6, #F59E0B, #EC4899, #06B6D4)
- * - Draggable nodes with displacement tracking to prevent accidental selections while allowing clicks
- * - Interactive zoom & pan via mouse drag/scroll and UI buttons (Zoom In, Zoom Out, Reset)
- * - Click-to-inspect side card detailing paper metadata (Title, Authors, Year, Relevance, Cluster, URL)
- * - Hover & selection highlighting: highlights connected neighbors/edges in #4F46E5, dims unlinked nodes to 0.25 opacity
- * - Floating bottom-left cluster legend matching native Scholaris design system tokens
- * - Graceful empty state when no approved papers exist
- * - Memory-leak free lifecycle management with proper simulation, zoom, event, and observer cleanup
+ * Implements Issue [FE-14] + Graph Readability, Multi-Edge & Citation Enhancements:
+ * - Density-adaptive D3 force simulation preventing node overlap for small (3-10) and dense (50-70) graphs
+ * - Multi-edge curved SVG <path> rendering so parallel relationships between the same two papers never overlap
+ * - Distinct relationship styles + directional arrows (direct_citation: solid arrow, co_authorship: dashed, thematic_similarity: dotted)
+ * - Interactive relationship filters without recreating the D3 simulation
+ * - Categorical cluster colors (#3B82F6, #10B981, #8B5CF6, #F59E0B, #EC4899, #06B6D4, #94A3B8 isolated)
+ * - Paper Inspector with incoming/outgoing direct citations (when API provides verified citation data)
  */
 
-import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
+import React, { useEffect, useState, useRef, useMemo, useCallback, useId } from "react";
 import * as d3 from "d3";
 import {
   Network,
@@ -31,12 +26,23 @@ import {
   Layers,
   X,
   Bookmark,
+  ArrowUpRight,
+  ArrowDownLeft,
 } from "lucide-react";
 import { fetchReviewGraph } from "../../lib/api";
 import { CitationGraphResponse, GraphLink, GraphNode } from "../../types";
 
 interface CitationKnowledgeGraphProps {
   reviewId: string;
+}
+
+export type RelationshipType = "direct_citation" | "co_authorship" | "thematic_similarity";
+
+interface RenderedGraphLink extends GraphLink {
+  edgeKey: string;
+  normalizedType: string;
+  pairIndex: number;
+  pairTotal: number;
 }
 
 // Categorical palette for thematic clusters (FE-14 mandatory specification)
@@ -54,16 +60,74 @@ export const ISOLATED_NODE_COLOR = "#94A3B8";
 
 const DEFAULT_COLOR = "#3B82F6";
 
+const RELATIONSHIP_STYLES: Record<
+  RelationshipType,
+  {
+    label: string;
+    stroke: string;
+    dashArray: string | null;
+    width: number;
+  }
+> = {
+  direct_citation: {
+    label: "Direct Citation",
+    stroke: "#2563EB",
+    dashArray: null,
+    width: 2.2,
+  },
+  co_authorship: {
+    label: "Co-authorship",
+    stroke: "#0F766E",
+    dashArray: "6,4",
+    width: 1.9,
+  },
+  thematic_similarity: {
+    label: "Thematic Similarity",
+    stroke: "#64748B",
+    dashArray: "2,4",
+    width: 1.6,
+  },
+};
+
+function getEndpointId(endpoint: string | GraphNode): string {
+  return typeof endpoint === "object" && endpoint !== null ? endpoint.id : String(endpoint);
+}
+
+function getNormalizedRelType(rawType?: string): string {
+  if (!rawType) return "thematic_similarity";
+  return rawType.trim().toLowerCase();
+}
+
+function getEdgeStyle(rawType?: string, weight?: number) {
+  const norm = getNormalizedRelType(rawType);
+  if (norm === "direct_citation") {
+    return {
+      ...RELATIONSHIP_STYLES.direct_citation,
+      width: Math.max(2.0, (weight ?? 0.9) * 2.5),
+    };
+  }
+  if (norm === "co_authorship") {
+    return {
+      ...RELATIONSHIP_STYLES.co_authorship,
+      width: Math.max(1.7, (weight ?? 0.8) * 2.2),
+    };
+  }
+  return {
+    ...RELATIONSHIP_STYLES.thematic_similarity,
+    width: Math.max(1.4, (weight ?? 0.6) * 2.1),
+  };
+}
+
 /**
  * Calculates spatial centroid target coordinates for a node's thematic cluster.
- * Distributes unique clusters circularly around the canvas center to create natural,
- * visually distinguishable spatial groupings while avoiding overlap.
+ * Adapts cluster orbit radius to graph size and viewport dimensions.
  */
 function getClusterTarget(
   node: GraphNode,
   width: number,
   height: number,
-  clusters: string[]
+  clusters: string[],
+  nodeCount: number
 ): { x: number; y: number } {
   const centerX = width / 2;
   const centerY = height / 2;
@@ -74,17 +138,104 @@ function getClusterTarget(
   if (idx < 0) {
     return { x: centerX, y: centerY };
   }
-  const radius = Math.min(width, height) * 0.28;
+  const rxScale = nodeCount <= 12 ? 0.24 : 0.31;
+  const ryScale = nodeCount <= 12 ? 0.24 : 0.29;
+  const rx = Math.max(60, width * rxScale - 24);
+  const ry = Math.max(50, height * ryScale - 24);
   const angle = (idx / clusters.length) * 2 * Math.PI - Math.PI / 2;
   return {
-    x: centerX + radius * Math.cos(angle),
-    y: centerY + radius * Math.sin(angle),
+    x: centerX + rx * Math.cos(angle),
+    y: centerY + ry * Math.sin(angle),
   };
+}
+
+function getSimulationParams(nodeCount: number, width: number, height: number) {
+  const minDim = Math.max(260, Math.min(width, height));
+  const safeCount = Math.max(1, nodeCount);
+  const collideRadius =
+    minDim < 420
+      ? safeCount > 45
+        ? 16
+        : 18
+      : safeCount <= 15
+        ? 30
+        : safeCount <= 40
+          ? 25
+          : 22;
+  const chargeStrength =
+    minDim < 420
+      ? -Math.min(130, 55 + safeCount * 0.9)
+      : -Math.min(260, 120 + safeCount * 1.8);
+  const linkDistance =
+    safeCount <= 12
+      ? Math.max(85, Math.min(120, minDim * 0.22))
+      : minDim < 420
+        ? 62
+        : Math.min(108, 72 + safeCount * 0.45);
+  const clusterStrength =
+    minDim < 420 && safeCount > 40 ? 0.07 : safeCount <= 12 ? 0.16 : 0.18;
+  return { collideRadius, chargeStrength, linkDistance, clusterStrength };
+}
+
+/**
+ * Builds SVG path data for an edge.
+ * - Single edge between two nodes renders cleanly along the chord.
+ * - Multiple edges between the same pair curve symmetrically using quadratic Bezier offsets.
+ * - Direct citation edges stop cleanly at the target node's circle border so arrowheads stay visible.
+ */
+function buildEdgePath(
+  d: RenderedGraphLink,
+  selectedNodeId: string | null
+): string {
+  const s = d.source as GraphNode;
+  const t = d.target as GraphNode;
+  const sx = typeof s === "object" && Number.isFinite(s.x) ? (s.x as number) : 0;
+  const sy = typeof s === "object" && Number.isFinite(s.y) ? (s.y as number) : 0;
+  const tx = typeof t === "object" && Number.isFinite(t.x) ? (t.x as number) : 0;
+  const ty = typeof t === "object" && Number.isFinite(t.y) ? (t.y as number) : 0;
+
+  const dx = tx - sx;
+  const dy = ty - sy;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 1e-3) {
+    return `M${sx},${sy}L${tx},${ty}`;
+  }
+
+  const sId = getEndpointId(d.source);
+  const tId = getEndpointId(d.target);
+  const targetRadius = tId === selectedNodeId ? 18 : 14;
+  const arrowPad = d.normalizedType === "direct_citation" ? targetRadius + 5 : 0;
+
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const ex = dist > arrowPad + 4 ? tx - ux * arrowPad : tx;
+  const ey = dist > arrowPad + 4 ? ty - uy * arrowPad : ty;
+
+  if (d.pairTotal <= 1) {
+    return `M${sx},${sy}L${ex},${ey}`;
+  }
+
+  // Canonical direction ensures parallel edges separate symmetrically regardless of source/target order
+  const canonicalSign = sId < tId ? 1 : -1;
+  const curveStep = Math.min(34, Math.max(20, dist * 0.18));
+  const offset = (d.pairIndex - (d.pairTotal - 1) / 2) * curveStep * canonicalSign;
+
+  if (Math.abs(offset) < 0.5) {
+    return `M${sx},${sy}L${ex},${ey}`;
+  }
+
+  const nx = -uy;
+  const ny = ux;
+  const mx = (sx + ex) / 2 + nx * offset;
+  const my = (sy + ey) / 2 + ny * offset;
+
+  return `M${sx},${sy}Q${mx},${my} ${ex},${ey}`;
 }
 
 export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
   reviewId,
 }) => {
+  const instanceId = useId().replace(/:/g, "");
   const [data, setData] = useState<CitationGraphResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -93,31 +244,118 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     width: 800,
     height: 500,
   });
+  const [activeFilters, setActiveFilters] = useState<Record<RelationshipType, boolean>>({
+    direct_citation: true,
+    co_authorship: true,
+    thematic_similarity: true,
+  });
 
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
-  const simulationRef = useRef<d3.Simulation<GraphNode, GraphLink> | null>(null);
+  const simulationRef = useRef<d3.Simulation<GraphNode, RenderedGraphLink> | null>(null);
+  const dimensionsRef = useRef(dimensions);
   const selectedNodeRef = useRef<GraphNode | null>(null);
+  const hoveredNodeRef = useRef<GraphNode | null>(null);
+  const activeFiltersRef = useRef(activeFilters);
   const highlightFnRef = useRef<((node: GraphNode | null) => void) | null>(null);
   const updateLabelsFnRef = useRef<((selected: GraphNode | null) => void) | null>(null);
+  const applyFiltersFnRef = useRef<(() => void) | null>(null);
 
-  // Identify set of node IDs that have at least one valid link connection
-  const connectedNodeIds = useMemo(() => {
-    if (!data?.nodes || !data?.links) return new Set<string>();
-    const validNodeIdSet = new Set<string>(data.nodes.map((n) => n.id));
-    const connected = new Set<string>();
-    for (const l of data.links) {
-      const sId = typeof l.source === "object" && l.source !== null ? (l.source as GraphNode).id : String(l.source);
-      const tId = typeof l.target === "object" && l.target !== null ? (l.target as GraphNode).id : String(l.target);
-      if (validNodeIdSet.has(sId) && validNodeIdSet.has(tId)) {
-        connected.add(sId);
-        connected.add(tId);
+  // Deduplicate edges, filter dangling/self-loop links, and compute multi-edge curve indices
+  const preparedLinks = useMemo<RenderedGraphLink[]>(() => {
+    if (!data?.nodes || !data?.links) return [];
+    const validIds = new Set(data.nodes.map((n) => n.id));
+    const seen = new Set<string>();
+    const deduped: Array<Omit<RenderedGraphLink, "pairIndex" | "pairTotal">> = [];
+
+    for (const raw of data.links) {
+      const sId = getEndpointId(raw.source);
+      const tId = getEndpointId(raw.target);
+      if (!validIds.has(sId) || !validIds.has(tId) || sId === tId) {
+        continue;
       }
+      const normType = getNormalizedRelType(raw.type);
+      const isDirected = normType === "direct_citation";
+      const edgeKey = isDirected
+        ? `${sId}->${tId}::${normType}`
+        : `${sId < tId ? sId : tId}--${sId < tId ? tId : sId}::${normType}`;
+      if (seen.has(edgeKey)) {
+        continue;
+      }
+      seen.add(edgeKey);
+      deduped.push({
+        ...raw,
+        source: sId,
+        target: tId,
+        edgeKey,
+        normalizedType: normType,
+      });
+    }
+
+    const pairGroups = new Map<string, Array<Omit<RenderedGraphLink, "pairIndex" | "pairTotal">>>();
+    for (const edge of deduped) {
+      const sId = String(edge.source);
+      const tId = String(edge.target);
+      const pairKey = sId < tId ? `${sId}::${tId}` : `${tId}::${sId}`;
+      const list = pairGroups.get(pairKey) || [];
+      list.push(edge);
+      pairGroups.set(pairKey, list);
+    }
+
+    const result: RenderedGraphLink[] = [];
+    for (const group of pairGroups.values()) {
+      group.forEach((edge, idx) => {
+        result.push({
+          ...edge,
+          pairIndex: idx,
+          pairTotal: group.length,
+        });
+      });
+    }
+    return result;
+  }, [data]);
+
+  const relationshipCounts = useMemo(() => {
+    const counts: Record<RelationshipType, number> = {
+      direct_citation: 0,
+      co_authorship: 0,
+      thematic_similarity: 0,
+    };
+    for (const l of preparedLinks) {
+      if (l.normalizedType === "direct_citation") counts.direct_citation += 1;
+      else if (l.normalizedType === "co_authorship") counts.co_authorship += 1;
+      else counts.thematic_similarity += 1;
+    }
+    return counts;
+  }, [preparedLinks]);
+
+  const hasDirectCitations = relationshipCounts.direct_citation > 0;
+
+  const isLinkVisible = useCallback(
+    (link: RenderedGraphLink, filters: Record<RelationshipType, boolean>) => {
+      if (link.normalizedType === "direct_citation") return filters.direct_citation;
+      if (link.normalizedType === "co_authorship") return filters.co_authorship;
+      return filters.thematic_similarity;
+    },
+    []
+  );
+
+  const visibleLinkCount = useMemo(
+    () => preparedLinks.filter((l) => isLinkVisible(l, activeFilters)).length,
+    [preparedLinks, activeFilters, isLinkVisible]
+  );
+
+  // Connected nodes based on ALL valid edges (stable node coloring)
+  const connectedNodeIds = useMemo(() => {
+    const connected = new Set<string>();
+    for (const l of preparedLinks) {
+      connected.add(getEndpointId(l.source));
+      connected.add(getEndpointId(l.target));
     }
     return connected;
-  }, [data]);
+  }, [preparedLinks]);
 
   // Derive unique clusters for consistent color mapping across the graph
   const uniqueClusters = useMemo(() => {
@@ -133,9 +371,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
 
   // Thematic Cluster Color Scale
   const clusterColorScale = useMemo(() => {
-    return d3.scaleOrdinal<string>()
-      .domain(uniqueClusters)
-      .range(CLUSTER_COLORS);
+    return d3.scaleOrdinal<string>().domain(uniqueClusters).range(CLUSTER_COLORS);
   }, [uniqueClusters]);
 
   const getNodeColor = useCallback(
@@ -153,6 +389,29 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     },
     [connectedNodeIds, clusterColorScale]
   );
+
+  // Incoming & outgoing direct citations for the selected node
+  const selectedCitations = useMemo(() => {
+    if (!selectedNode || !data?.nodes) {
+      return { incoming: [] as GraphNode[], outgoing: [] as GraphNode[] };
+    }
+    const nodeById = new Map(data.nodes.map((n) => [n.id, n]));
+    const incoming: GraphNode[] = [];
+    const outgoing: GraphNode[] = [];
+    for (const l of preparedLinks) {
+      if (l.normalizedType !== "direct_citation") continue;
+      const sId = getEndpointId(l.source);
+      const tId = getEndpointId(l.target);
+      if (sId === selectedNode.id) {
+        const targetNode = nodeById.get(tId);
+        if (targetNode) outgoing.push(targetNode);
+      } else if (tId === selectedNode.id) {
+        const sourceNode = nodeById.get(sId);
+        if (sourceNode) incoming.push(sourceNode);
+      }
+    }
+    return { incoming, outgoing };
+  }, [selectedNode, data, preparedLinks]);
 
   // Responsive container observer measuring dynamic width and height
   useEffect(() => {
@@ -233,6 +492,17 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     }
   }, [selectedNode]);
 
+  // Propagate filter updates without recreating the D3 simulation
+  useEffect(() => {
+    activeFiltersRef.current = activeFilters;
+    if (applyFiltersFnRef.current) {
+      applyFiltersFnRef.current();
+    }
+    if (highlightFnRef.current) {
+      highlightFnRef.current(hoveredNodeRef.current ?? selectedNodeRef.current);
+    }
+  }, [activeFilters]);
+
   // Fetch graph topology via fetchReviewGraph
   useEffect(() => {
     let isMounted = true;
@@ -244,12 +514,13 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         const result = await fetchReviewGraph(reviewId);
         if (isMounted) {
           setData(result);
-          // By default, no node is selected to keep graph clean and uncluttered
           setSelectedNode(null);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (isMounted) {
-          setError(err.message || "Failed to load citation knowledge graph");
+          const message =
+            err instanceof Error ? err.message : "Failed to load citation knowledge graph";
+          setError(message);
         }
       } finally {
         if (isMounted) {
@@ -265,30 +536,45 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
 
   // Handle dynamic container resizing without destroying the active SVG or desyncing zoom
   useEffect(() => {
-    if (!simulationRef.current || !svgRef.current) return;
+    dimensionsRef.current = dimensions;
+    if (!simulationRef.current || !svgRef.current || !data?.nodes?.length) return;
     const { width, height } = dimensions;
+    const nodeCount = data.nodes.length;
+    const { collideRadius, linkDistance, clusterStrength } = getSimulationParams(
+      nodeCount,
+      width,
+      height
+    );
 
-    // Update SVG viewBox attribute
     d3.select(svgRef.current).attr("viewBox", `0 0 ${width} ${height}`);
-
-    // Update force center
+    const collideForce = simulationRef.current.force<d3.ForceCollide<GraphNode>>("collide");
+    if (collideForce) {
+      collideForce.radius(collideRadius);
+    }
+    const linkForce = simulationRef.current.force<
+      d3.ForceLink<GraphNode, RenderedGraphLink>
+    >("link");
+    if (linkForce) {
+      linkForce.distance((d) => (d.pairTotal > 1 ? linkDistance * 1.12 : linkDistance));
+    }
     simulationRef.current.force("center", d3.forceCenter(width / 2, height / 2));
-
-    // Update thematic cluster spatial targets for new viewport center
     simulationRef.current.force(
       "clusterX",
-      d3.forceX<GraphNode>((d) => getClusterTarget(d, width, height, uniqueClusters).x).strength(0.22)
+      d3
+        .forceX<GraphNode>((d) => getClusterTarget(d, width, height, uniqueClusters, nodeCount).x)
+        .strength(clusterStrength)
     );
     simulationRef.current.force(
       "clusterY",
-      d3.forceY<GraphNode>((d) => getClusterTarget(d, width, height, uniqueClusters).y).strength(0.22)
+      d3
+        .forceY<GraphNode>((d) => getClusterTarget(d, width, height, uniqueClusters, nodeCount).y)
+        .strength(clusterStrength)
     );
 
-    // Gently glide layout into new dimensions
-    simulationRef.current.alpha(0.2).restart();
-  }, [dimensions, uniqueClusters]);
+    simulationRef.current.alpha(width < 420 ? 0.35 : 0.18).restart();
+  }, [dimensions, uniqueClusters, data]);
 
-  // Setup D3 Force Simulation, Zoom, Drag, and Highlighting
+  // Setup D3 Force Simulation, Zoom, Drag, Multi-Edge Paths, and Highlighting
   useEffect(() => {
     if (!svgRef.current || !data || !data.nodes || data.nodes.length === 0) {
       return;
@@ -302,23 +588,39 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
 
     // Create cloned copies so D3 simulation mutations do not alter props or state
     const nodes: GraphNode[] = data.nodes.map((d) => ({ ...d }));
-    const rawLinks: GraphLink[] = data.links ? data.links.map((d) => ({ ...d })) : [];
+    const validLinks: RenderedGraphLink[] = preparedLinks.map((d) => ({ ...d }));
+    const baseOpacity = nodes.length > 30 ? 0.48 : 0.68;
 
-    // Filter out dangling links with missing endpoints to prevent D3 forceLink crashes
-    const nodeMap = new Map<string, GraphNode>();
-    nodes.forEach((n) => nodeMap.set(n.id, n));
+    const arrowDefaultId = `arrow-citation-${instanceId}`;
+    const arrowHighlightId = `arrow-citation-highlight-${instanceId}`;
+    const arrowDimId = `arrow-citation-dim-${instanceId}`;
 
-    const validLinks: GraphLink[] = rawLinks.filter((l) => {
-      const sId = typeof l.source === "object" ? l.source.id : String(l.source);
-      const tId = typeof l.target === "object" ? l.target.id : String(l.target);
-      return nodeMap.has(sId) && nodeMap.has(tId);
-    });
+    const defs = svg.append("defs");
+    const addArrowMarker = (id: string, color: string) => {
+      defs
+        .append("marker")
+        .attr("id", id)
+        .attr("viewBox", "0 -4 8 8")
+        .attr("refX", 7)
+        .attr("refY", 0)
+        .attr("markerWidth", 7)
+        .attr("markerHeight", 7)
+        .attr("markerUnits", "userSpaceOnUse")
+        .attr("orient", "auto")
+        .append("path")
+        .attr("d", "M0,-4L8,0L0,4Z")
+        .attr("fill", color);
+    };
+    addArrowMarker(arrowDefaultId, RELATIONSHIP_STYLES.direct_citation.stroke);
+    addArrowMarker(arrowHighlightId, "#4F46E5");
+    addArrowMarker(arrowDimId, "#CBD5E1");
 
     // Root container group for zoom and pan transformations
     const g = svg.append("g").attr("class", "graph-root");
 
     // Initialize D3 Zoom behavior
-    const zoom = d3.zoom<SVGSVGElement, unknown>()
+    const zoom = d3
+      .zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.2, 4])
       .on("zoom", (event) => {
         g.attr("transform", event.transform.toString());
@@ -327,41 +629,75 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     svg.call(zoom);
     zoomBehaviorRef.current = zoom;
 
-    // Initialize D3 Force Simulation with actual thematic clustering and collision avoidance
-    const simulation = d3.forceSimulation<GraphNode>(nodes)
+    const { collideRadius, chargeStrength, linkDistance, clusterStrength } = getSimulationParams(
+      nodes.length,
+      width,
+      height
+    );
+
+    // Initialize density-adaptive D3 Force Simulation
+    const simulation = d3
+      .forceSimulation<GraphNode, RenderedGraphLink>(nodes)
       .force(
         "link",
-        d3.forceLink<GraphNode, GraphLink>(validLinks)
+        d3
+          .forceLink<GraphNode, RenderedGraphLink>(validLinks)
           .id((d) => d.id)
-          .distance(90)
+          .distance((d) => (d.pairTotal > 1 ? linkDistance * 1.12 : linkDistance))
+          .strength((d) => (d.normalizedType === "direct_citation" ? 0.55 : 0.35))
       )
-      .force("charge", d3.forceManyBody().strength(-180))
+      .force("charge", d3.forceManyBody<GraphNode>().strength(chargeStrength))
       .force("center", d3.forceCenter(width / 2, height / 2))
-      .force("collide", d3.forceCollide<GraphNode>().radius(28))
-      // Actual thematic cluster attraction forces
+      .force(
+        "collide",
+        d3.forceCollide<GraphNode>().radius(collideRadius).strength(0.9).iterations(3)
+      )
       .force(
         "clusterX",
-        d3.forceX<GraphNode>((d) => getClusterTarget(d, width, height, uniqueClusters).x).strength(0.22)
+        d3
+          .forceX<GraphNode>(
+            (d) => getClusterTarget(d, width, height, uniqueClusters, nodes.length).x
+          )
+          .strength(clusterStrength)
       )
       .force(
         "clusterY",
-        d3.forceY<GraphNode>((d) => getClusterTarget(d, width, height, uniqueClusters).y).strength(0.22)
-      );
+        d3
+          .forceY<GraphNode>(
+            (d) => getClusterTarget(d, width, height, uniqueClusters, nodes.length).y
+          )
+          .strength(clusterStrength)
+      )
+      .alphaDecay(0.028);
 
     simulationRef.current = simulation;
 
-    // Render Links
+    // Render Multi-Edge Curved Paths
     const linkGroup = g.append("g").attr("class", "graph-links");
     const linkElements = linkGroup
-      .selectAll<SVGLineElement, GraphLink>("line")
-      .data(validLinks)
-      .join("line")
-      .attr("stroke", "#CBD5E1")
-      .attr("stroke-opacity", 0.6)
-      .attr("stroke-width", (d) => Math.max(1.5, (d.weight || 0.5) * 3))
-      .attr("stroke-dasharray", (d) => (d.type === "co_authorship" ? "4,4" : null));
+      .selectAll<SVGPathElement, RenderedGraphLink>("path")
+      .data(validLinks, (d) => d.edgeKey)
+      .join("path")
+      .attr("class", "graph-link")
+      .attr("data-relationship-type", (d) => d.normalizedType)
+      .attr("fill", "none")
+      .attr("stroke-linecap", "round")
+      .attr("stroke", (d) => getEdgeStyle(d.normalizedType, d.weight).stroke)
+      .attr("stroke-opacity", baseOpacity)
+      .attr("stroke-width", (d) => getEdgeStyle(d.normalizedType, d.weight).width)
+      .attr("stroke-dasharray", (d) => getEdgeStyle(d.normalizedType, d.weight).dashArray)
+      .attr("marker-end", (d) =>
+        d.normalizedType === "direct_citation" ? `url(#${arrowDefaultId})` : null
+      );
 
-    // Node Drag Behavior: track draggedNodeId using client-pixel displacement matching clickDistance(4)
+    const applyFilters = () => {
+      const filters = activeFiltersRef.current;
+      linkElements.style("display", (d) => (isLinkVisible(d, filters) ? null : "none"));
+    };
+    applyFiltersFnRef.current = applyFilters;
+    applyFilters();
+
+    // Node Drag Behavior
     const getClientCoordinates = (sourceEvent: unknown): { x: number; y: number } | null => {
       if (!sourceEvent || typeof sourceEvent !== "object") return null;
       const evt = sourceEvent as {
@@ -389,7 +725,8 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     let draggedNodeId: string | null = null;
     let clearDragTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const drag = d3.drag<SVGGElement, GraphNode>()
+    const drag = d3
+      .drag<SVGGElement, GraphNode>()
       .clickDistance(4)
       .on("start", (event, d) => {
         const clientCoords = getClientCoordinates(event.sourceEvent);
@@ -403,7 +740,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         dragStartX = event.x;
         dragStartY = event.y;
         draggedNodeId = null;
-        if (!event.active) simulation.alphaTarget(0.3).restart();
+        if (!event.active) simulation.alphaTarget(0.25).restart();
         d.fx = d.x;
         d.fy = d.y;
       })
@@ -425,8 +762,6 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         d.fy = null;
         dragStartClientX = null;
         dragStartClientY = null;
-        // Clear draggedNodeId on next tick so immediate trailing click is caught,
-        // while subsequent clicks are never blocked.
         if (draggedNodeId) {
           if (clearDragTimer) clearTimeout(clearDragTimer);
           clearDragTimer = setTimeout(() => {
@@ -444,17 +779,15 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
       .attr("class", "node-item cursor-grab active:cursor-grabbing")
       .call(drag);
 
-    // Node Circles
     const circleElements = nodeElements
       .append("circle")
       .attr("r", (d) => (selectedNodeRef.current?.id === d.id ? 18 : 14))
       .attr("fill", (d, i) => getNodeColor(d, i))
-      .attr("fill-opacity", 0.9)
+      .attr("fill-opacity", 0.92)
       .attr("stroke", (d) => (selectedNodeRef.current?.id === d.id ? "#1E293B" : "#FFFFFF"))
       .attr("stroke-width", (d) => (selectedNodeRef.current?.id === d.id ? 3 : 2))
       .style("transition", "r 0.15s ease, stroke-width 0.15s ease");
 
-    // Selected Node Title Label: hidden by default, displayed only when node is selected
     const labelElements = nodeElements
       .append("text")
       .attr("class", "node-label text-xs font-sans font-semibold select-none pointer-events-none")
@@ -474,15 +807,21 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     };
     updateLabelsFnRef.current = updateSelectedNodeUI;
 
-    // Link connection checker
-    const isLinkConnected = (l: GraphLink, nodeId: string): boolean => {
-      const sId = typeof l.source === "object" ? (l.source as GraphNode).id : String(l.source);
-      const tId = typeof l.target === "object" ? (l.target as GraphNode).id : String(l.target);
+    const isLinkConnected = (l: RenderedGraphLink, nodeId: string): boolean => {
+      const sId = getEndpointId(l.source);
+      const tId = getEndpointId(l.target);
       return sId === nodeId || tId === nodeId;
     };
 
-    // Hover & Selection Highlighting Logic
+    const updateEdgePaths = () => {
+      const selId = selectedNodeRef.current?.id ?? null;
+      linkElements.attr("d", (d) => buildEdgePath(d, selId));
+    };
+
+    // Hover & Selection Highlighting Logic (respects active relationship filters)
     const applyHighlight = (targetNode: GraphNode | null) => {
+      const filters = activeFiltersRef.current;
+
       if (!targetNode) {
         nodeElements.style("opacity", 1);
         circleElements
@@ -491,58 +830,73 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
           .attr("stroke-width", 2);
 
         linkElements
-          .attr("stroke", "#CBD5E1")
-          .attr("stroke-opacity", 0.6)
-          .attr("stroke-width", (d) => Math.max(1.5, (d.weight || 0.5) * 3));
+          .attr("stroke", (d) => getEdgeStyle(d.normalizedType, d.weight).stroke)
+          .attr("stroke-opacity", baseOpacity)
+          .attr("stroke-width", (d) => getEdgeStyle(d.normalizedType, d.weight).width)
+          .attr("marker-end", (d) =>
+            d.normalizedType === "direct_citation" ? `url(#${arrowDefaultId})` : null
+          );
+        updateEdgePaths();
         return;
       }
 
-      const neighborIds = new Set<string>();
-      neighborIds.add(targetNode.id);
-
+      const neighborIds = new Set<string>([targetNode.id]);
       validLinks.forEach((l) => {
-        const sId = typeof l.source === "object" ? (l.source as GraphNode).id : String(l.source);
-        const tId = typeof l.target === "object" ? (l.target as GraphNode).id : String(l.target);
+        if (!isLinkVisible(l, filters)) return;
+        const sId = getEndpointId(l.source);
+        const tId = getEndpointId(l.target);
         if (sId === targetNode.id) neighborIds.add(tId);
         if (tId === targetNode.id) neighborIds.add(sId);
       });
 
-      // Dim unconnected nodes to 0.25 opacity
       nodeElements.style("opacity", (d) => (neighborIds.has(d.id) ? 1 : 0.25));
 
-      // Increase radius for focused node and neighbors
       circleElements
         .attr("r", (d) => (d.id === targetNode.id ? 18 : neighborIds.has(d.id) ? 15 : 14))
         .attr("stroke", (d) => (d.id === targetNode.id ? "#1E293B" : "#FFFFFF"))
         .attr("stroke-width", (d) => (d.id === targetNode.id ? 3 : 2));
 
-      // Highlight connected links in #4F46E5 (Indigo) and dim others
       linkElements
-        .attr("stroke", (l) => (isLinkConnected(l, targetNode.id) ? "#4F46E5" : "#CBD5E1"))
-        .attr("stroke-opacity", (l) => (isLinkConnected(l, targetNode.id) ? 1 : 0.15))
+        .attr("stroke", (l) =>
+          isLinkConnected(l, targetNode.id) && isLinkVisible(l, filters)
+            ? "#4F46E5"
+            : "#CBD5E1"
+        )
+        .attr("stroke-opacity", (l) =>
+          isLinkConnected(l, targetNode.id) && isLinkVisible(l, filters) ? 1 : 0.12
+        )
         .attr("stroke-width", (l) => {
-          const base = Math.max(1.5, (l.weight || 0.5) * 3);
-          return isLinkConnected(l, targetNode.id) ? base + 1.5 : base;
+          const base = getEdgeStyle(l.normalizedType, l.weight).width;
+          return isLinkConnected(l, targetNode.id) && isLinkVisible(l, filters)
+            ? base + 1.4
+            : base;
+        })
+        .attr("marker-end", (l) => {
+          if (l.normalizedType !== "direct_citation") return null;
+          return isLinkConnected(l, targetNode.id) && isLinkVisible(l, filters)
+            ? `url(#${arrowHighlightId})`
+            : `url(#${arrowDimId})`;
         });
+      updateEdgePaths();
     };
 
     highlightFnRef.current = applyHighlight;
 
-    // Apply initial highlight if selected node exists
-    if (selectedNodeRef.current) {
-      applyHighlight(selectedNodeRef.current);
+    const initialHighlightNode = hoveredNodeRef.current ?? selectedNodeRef.current;
+    if (initialHighlightNode) {
+      applyHighlight(initialHighlightNode);
     }
 
-    // Interactive event handlers
     nodeElements
       .on("mouseenter", (_event, d) => {
+        hoveredNodeRef.current = d;
         applyHighlight(d);
       })
       .on("mouseleave", () => {
+        hoveredNodeRef.current = null;
         applyHighlight(selectedNodeRef.current);
       })
       .on("click", (_event, d) => {
-        // Suppress selection only if this click is the immediate trailing release of dragging THIS specific node
         if (draggedNodeId === d.id) {
           draggedNodeId = null;
           return;
@@ -554,37 +908,79 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         applyHighlight(d);
       });
 
-    // Background Canvas Click: deselect and reset highlight
     svg.on("click", (event) => {
       if (event.target === svg.node()) {
         clearSelection();
       }
     });
 
-    // Force simulation tick updates
-    simulation.on("tick", () => {
-      linkElements
-        .attr("x1", (d) => {
-          const s = d.source as GraphNode;
-          return typeof s === "object" && typeof s.x === "number" ? s.x : 0;
-        })
-        .attr("y1", (d) => {
-          const s = d.source as GraphNode;
-          return typeof s === "object" && typeof s.y === "number" ? s.y : 0;
-        })
-        .attr("x2", (d) => {
-          const t = d.target as GraphNode;
-          return typeof t === "object" && typeof t.x === "number" ? t.x : 0;
-        })
-        .attr("y2", (d) => {
-          const t = d.target as GraphNode;
-          return typeof t === "object" && typeof t.y === "number" ? t.y : 0;
-        });
+    const clampNodesToViewport = () => {
+      const { width: vw, height: vh } = dimensionsRef.current;
+      const pad = vw < 420 ? 16 : 24;
+      const maxX = Math.max(pad + 1, vw - pad);
+      const maxY = Math.max(pad + 1, vh - pad);
+      const clampNode = (n: GraphNode) => {
+        if (Number.isFinite(n.x)) {
+          n.x = Math.max(pad, Math.min(maxX, n.x as number));
+        }
+        if (Number.isFinite(n.y)) {
+          n.y = Math.max(pad, Math.min(maxY, n.y as number));
+        }
+      };
 
-      nodeElements.attr(
-        "transform",
-        (d) => `translate(${typeof d.x === "number" ? d.x : 0}, ${typeof d.y === "number" ? d.y : 0})`
-      );
+      for (const n of nodes) {
+        clampNode(n);
+      }
+
+      // Resolve any boundary-compression overlaps while preserving viewport bounds
+      const minCenterDist = 30;
+      for (let pass = 0; pass < 14; pass++) {
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          if (!a || !Number.isFinite(a.x) || !Number.isFinite(a.y)) continue;
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            if (!b || !Number.isFinite(b.x) || !Number.isFinite(b.y)) continue;
+            const dx = (b.x as number) - (a.x as number);
+            const dy = (b.y as number) - (a.y as number);
+            const dist = Math.hypot(dx, dy);
+            if (dist < minCenterDist) {
+              const nx = dist > 1e-3 ? dx / dist : 1;
+              const ny = dist > 1e-3 ? dy / dist : 0;
+              const push = (minCenterDist - dist) * 0.52;
+              a.x = (a.x as number) - nx * push;
+              a.y = (a.y as number) - ny * push;
+              b.x = (b.x as number) + nx * push;
+              b.y = (b.y as number) + ny * push;
+              clampNode(a);
+              clampNode(b);
+            }
+          }
+        }
+      }
+    };
+
+    simulation.on("tick", () => {
+      clampNodesToViewport();
+      updateEdgePaths();
+      nodeElements.attr("transform", (d) => {
+        const nx = Number.isFinite(d.x) ? (d.x as number) : 0;
+        const ny = Number.isFinite(d.y) ? (d.y as number) : 0;
+        return `translate(${nx}, ${ny})`;
+      });
+    });
+
+    // Run initial settling ticks so nodes & edges have valid separated coordinates immediately
+    const initialTicks = Math.min(90, 25 + nodes.length);
+    for (let t = 0; t < initialTicks; t++) {
+      simulation.tick();
+      clampNodesToViewport();
+    }
+    updateEdgePaths();
+    nodeElements.attr("transform", (d) => {
+      const nx = Number.isFinite(d.x) ? (d.x as number) : 0;
+      const ny = Number.isFinite(d.y) ? (d.y as number) : 0;
+      return `translate(${nx}, ${ny})`;
     });
 
     return () => {
@@ -595,10 +991,19 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
       svg.selectAll("*").remove();
       simulationRef.current = null;
       zoomBehaviorRef.current = null;
+      hoveredNodeRef.current = null;
       highlightFnRef.current = null;
       updateLabelsFnRef.current = null;
+      applyFiltersFnRef.current = null;
     };
-  }, [data, getNodeColor, clearSelection]);
+  }, [data, preparedLinks, getNodeColor, clearSelection, isLinkVisible, instanceId]);
+
+  const toggleFilter = (relType: RelationshipType) => {
+    setActiveFilters((prev) => ({
+      ...prev,
+      [relType]: !prev[relType],
+    }));
+  };
 
   // Smooth Zoom button handlers
   const handleZoomIn = () => {
@@ -627,6 +1032,11 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         .call(zoomBehaviorRef.current.transform, d3.zoomIdentity);
     }
   };
+
+  const totalConnectionsDisplay =
+    visibleLinkCount === preparedLinks.length
+      ? preparedLinks.length
+      : `${visibleLinkCount} / ${preparedLinks.length}`;
 
   return (
     <div
@@ -699,7 +1109,10 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                 }}
                 className="inline-flex items-center gap-1 px-2.5 py-1 border font-medium text-xs"
               >
-                <span className="font-semibold text-[var(--text-primary)]">{data.total_links}</span> Connections
+                <span className="font-semibold text-[var(--text-primary)]">
+                  {totalConnectionsDisplay}
+                </span>{" "}
+                Connections
               </span>
             </div>
           )}
@@ -753,6 +1166,140 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         </div>
       </div>
 
+      {/* Interactive Relationship Filters Bar */}
+      {!isLoading && !error && data && data.nodes.length > 0 && (
+        <div
+          data-testid="relationship-filters"
+          style={{
+            borderBottom: "1px solid var(--border-subtle)",
+            backgroundColor: "var(--surface-page)",
+          }}
+          className="px-3.5 sm:px-6 py-2 flex flex-wrap items-center gap-2 text-xs"
+        >
+          <span
+            style={{ color: "var(--text-secondary)" }}
+            className="font-semibold uppercase tracking-wider text-[11px] mr-1"
+          >
+            Relationships:
+          </span>
+
+          {hasDirectCitations ? (
+            <button
+              type="button"
+              data-testid="filter-direct_citation"
+              aria-pressed={activeFilters.direct_citation}
+              onClick={() => toggleFilter("direct_citation")}
+              style={{
+                borderRadius: "var(--radius-pill)",
+                backgroundColor: activeFilters.direct_citation
+                  ? "var(--tint-sky)"
+                  : "var(--surface-card)",
+                borderColor: activeFilters.direct_citation
+                  ? "var(--sky-dark)"
+                  : "var(--border-default)",
+                color: activeFilters.direct_citation
+                  ? "var(--status-info-text)"
+                  : "var(--text-secondary)",
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 border font-medium transition-colors cursor-pointer"
+            >
+              <svg width="16" height="8" aria-hidden="true" className="shrink-0">
+                <line
+                  x1="0"
+                  y1="4"
+                  x2="12"
+                  y2="4"
+                  stroke={RELATIONSHIP_STYLES.direct_citation.stroke}
+                  strokeWidth="2"
+                />
+                <polygon points="11,1 16,4 11,7" fill={RELATIONSHIP_STYLES.direct_citation.stroke} />
+              </svg>
+              <span>Direct Citations ({relationshipCounts.direct_citation})</span>
+            </button>
+          ) : (
+            <span
+              data-testid="direct-citations-unavailable"
+              style={{
+                borderRadius: "var(--radius-pill)",
+                backgroundColor: "var(--surface-card)",
+                borderColor: "var(--border-default)",
+                color: "var(--text-secondary)",
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 border text-[11px] font-medium"
+              title="The backend graph endpoint did not return verified direct_citation edges for this review."
+            >
+              Direct Citations: Unavailable from API
+            </span>
+          )}
+
+          <button
+            type="button"
+            data-testid="filter-co_authorship"
+            aria-pressed={activeFilters.co_authorship}
+            onClick={() => toggleFilter("co_authorship")}
+            style={{
+              borderRadius: "var(--radius-pill)",
+              backgroundColor: activeFilters.co_authorship
+                ? "var(--tint-mint)"
+                : "var(--surface-card)",
+              borderColor: activeFilters.co_authorship
+                ? "var(--mint-dark)"
+                : "var(--border-default)",
+              color: activeFilters.co_authorship
+                ? "var(--color-success-dark)"
+                : "var(--text-secondary)",
+            }}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 border font-medium transition-colors cursor-pointer"
+          >
+            <svg width="16" height="6" aria-hidden="true" className="shrink-0">
+              <line
+                x1="0"
+                y1="3"
+                x2="16"
+                y2="3"
+                stroke={RELATIONSHIP_STYLES.co_authorship.stroke}
+                strokeWidth="2"
+                strokeDasharray="4,3"
+              />
+            </svg>
+            <span>Co-authorship ({relationshipCounts.co_authorship})</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="filter-thematic_similarity"
+            aria-pressed={activeFilters.thematic_similarity}
+            onClick={() => toggleFilter("thematic_similarity")}
+            style={{
+              borderRadius: "var(--radius-pill)",
+              backgroundColor: activeFilters.thematic_similarity
+                ? "var(--tint-lavender)"
+                : "var(--surface-card)",
+              borderColor: activeFilters.thematic_similarity
+                ? "var(--lavender-dark)"
+                : "var(--border-default)",
+              color: activeFilters.thematic_similarity
+                ? "var(--lavender-dark)"
+                : "var(--text-secondary)",
+            }}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 border font-medium transition-colors cursor-pointer"
+          >
+            <svg width="16" height="6" aria-hidden="true" className="shrink-0">
+              <line
+                x1="0"
+                y1="3"
+                x2="16"
+                y2="3"
+                stroke={RELATIONSHIP_STYLES.thematic_similarity.stroke}
+                strokeWidth="2"
+                strokeDasharray="2,3"
+              />
+            </svg>
+            <span>Thematic Similarity ({relationshipCounts.thematic_similarity})</span>
+          </button>
+        </div>
+      )}
+
       {/* Main Canvas + Responsive Overlays Wrapper */}
       <div className="relative flex-1 flex flex-col min-h-0">
         {/* Measured SVG Canvas Area */}
@@ -763,7 +1310,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
           style={{
             background: "radial-gradient(ellipse at center, #FFFFFF 0%, var(--surface-page) 100%)",
           }}
-          className="relative flex-1 min-h-[320px] sm:min-h-[400px] md:min-h-[480px] [@media(max-height:520px)]:min-h-[240px] flex items-center justify-center overflow-hidden"
+          className="relative flex-1 min-h-[440px] sm:min-h-[400px] md:min-h-[480px] [@media(max-height:520px)]:min-h-[240px] flex items-center justify-center overflow-hidden"
         >
           {isLoading && (
             <div className="flex flex-col items-center gap-2 text-[var(--text-secondary)]">
@@ -807,7 +1354,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
 
         {!isLoading && !error && data && data.nodes.length > 0 && (
           <>
-            {/* Selected Node Inspector Sidebar Card: stacked below canvas on mobile, floating top-right on md+ */}
+            {/* Selected Node Inspector Sidebar Card */}
             {selectedNode && (
               <div
                 data-testid="paper-inspector-card"
@@ -919,7 +1466,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                       data-testid="inspector-paper-cluster"
                       style={{
                         backgroundColor: "var(--tint-sky)",
-                        color: "var(--sky-dark)",
+                        color: "var(--status-info-text)",
                         borderColor: "var(--border-sky)",
                         borderRadius: "var(--radius-sm)",
                       }}
@@ -927,6 +1474,50 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                     >
                       Theme: {selectedNode.cluster}
                     </span>
+                  </div>
+                )}
+
+                {/* Incoming & Outgoing Direct Citations (shown only when verified citation data exists) */}
+                {hasDirectCitations && (
+                  <div
+                    data-testid="inspector-direct-citations"
+                    className="pt-2 border-t border-[var(--border-subtle)] space-y-2"
+                  >
+                    <div>
+                      <div className="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                        <ArrowUpRight className="w-3 h-3 text-[var(--status-info-text)]" />
+                        <span>Outgoing Citations ({selectedCitations.outgoing.length})</span>
+                      </div>
+                      {selectedCitations.outgoing.length > 0 ? (
+                        <ul className="space-y-1 pl-4 list-disc text-[var(--text-primary)]">
+                          {selectedCitations.outgoing.map((n) => (
+                            <li key={n.id} className="truncate" title={n.label}>
+                              {n.label}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-[11px] text-[var(--text-secondary)]">None in this graph</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-1 font-semibold text-[11px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+                        <ArrowDownLeft className="w-3 h-3 text-[var(--status-info-text)]" />
+                        <span>Incoming Citations ({selectedCitations.incoming.length})</span>
+                      </div>
+                      {selectedCitations.incoming.length > 0 ? (
+                        <ul className="space-y-1 pl-4 list-disc text-[var(--text-primary)]">
+                          {selectedCitations.incoming.map((n) => (
+                            <li key={n.id} className="truncate" title={n.label}>
+                              {n.label}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-[11px] text-[var(--text-secondary)]">None in this graph</p>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -941,7 +1532,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                         backgroundColor: "var(--surface-card)",
                         border: "1px solid var(--border-default)",
                         borderRadius: "var(--radius-sm)",
-                        color: "var(--sky-dark)",
+                        color: "var(--status-info-text)",
                       }}
                       className="inline-flex items-center justify-between w-full px-3 py-1.5 font-semibold text-xs transition-colors hover:bg-[var(--tint-sky)]/50 hover:border-[var(--sky-dark)] shadow-2xs cursor-pointer"
                     >
@@ -953,42 +1544,107 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
               </div>
             )}
 
-            {/* Thematic Cluster Color Legend: stacked below canvas on mobile, floating bottom-left on md+ */}
-            {uniqueClusters.length > 0 && (
-              <div
-                style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.95)",
-                  borderColor: "var(--border-default)",
-                  boxShadow: "var(--shadow-card)",
-                }}
-                className="relative md:absolute md:bottom-3 md:left-4 w-full md:w-auto md:max-w-xl flex flex-wrap items-center gap-2 sm:gap-3 backdrop-blur-xs px-3.5 py-2.5 md:py-2 border-t md:border rounded-none md:rounded-[var(--radius-md)] text-xs z-10"
-              >
+            {/* Thematic Cluster + Relationship Legend */}
+            <div
+              data-testid="graph-legend"
+              style={{
+                backgroundColor: "rgba(255, 255, 255, 0.95)",
+                borderColor: "var(--border-default)",
+                boxShadow: "var(--shadow-card)",
+              }}
+              className="relative md:absolute md:bottom-3 md:left-4 w-full md:w-auto md:max-w-2xl flex flex-col gap-1.5 backdrop-blur-xs px-3.5 py-2.5 md:py-2 border-t md:border rounded-none md:rounded-[var(--radius-md)] text-xs z-10"
+            >
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                {uniqueClusters.length > 0 && (
+                  <>
+                    <span
+                      style={{ color: "var(--text-secondary)" }}
+                      className="font-semibold uppercase tracking-wider text-[11px]"
+                    >
+                      Thematic Clusters:
+                    </span>
+                    {uniqueClusters.map((clusterName, cIdx) => (
+                      <div key={clusterName} className="flex items-center gap-1.5">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
+                          style={{
+                            backgroundColor:
+                              CLUSTER_COLORS[cIdx % CLUSTER_COLORS.length] ?? DEFAULT_COLOR,
+                          }}
+                        />
+                        <span
+                          style={{ color: "var(--text-primary)" }}
+                          className="truncate max-w-[130px] sm:max-w-[170px] font-medium text-xs"
+                          title={clusterName}
+                        >
+                          {clusterName}
+                        </span>
+                      </div>
+                    ))}
+                  </>
+                )}
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
+                    style={{ backgroundColor: ISOLATED_NODE_COLOR }}
+                  />
+                  <span style={{ color: "var(--text-secondary)" }} className="font-medium text-xs">
+                    Isolated / Unclassified
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 text-[11px] pt-1 border-t border-[var(--border-subtle)]">
                 <span
                   style={{ color: "var(--text-secondary)" }}
-                  className="font-semibold uppercase tracking-wider text-[11px]"
+                  className="font-semibold uppercase tracking-wider"
                 >
-                  Thematic Clusters:
+                  Edges:
                 </span>
-                {uniqueClusters.map((clusterName, cIdx) => (
-                  <div key={clusterName} className="flex items-center gap-1.5">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
-                      style={{
-                        backgroundColor:
-                          CLUSTER_COLORS[cIdx % CLUSTER_COLORS.length] ?? DEFAULT_COLOR,
-                      }}
+                <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
+                  <svg width="18" height="8" aria-hidden="true">
+                    <line
+                      x1="0"
+                      y1="4"
+                      x2="13"
+                      y2="4"
+                      stroke={RELATIONSHIP_STYLES.direct_citation.stroke}
+                      strokeWidth="2"
                     />
-                    <span
-                      style={{ color: "var(--text-primary)" }}
-                      className="truncate max-w-[130px] sm:max-w-[170px] font-medium text-xs"
-                      title={clusterName}
-                    >
-                      {clusterName}
-                    </span>
-                  </div>
-                ))}
+                    <polygon points="12,1 18,4 12,7" fill={RELATIONSHIP_STYLES.direct_citation.stroke} />
+                  </svg>
+                  Direct Citation (A → B)
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
+                  <svg width="18" height="6" aria-hidden="true">
+                    <line
+                      x1="0"
+                      y1="3"
+                      x2="18"
+                      y2="3"
+                      stroke={RELATIONSHIP_STYLES.co_authorship.stroke}
+                      strokeWidth="2"
+                      strokeDasharray="4,3"
+                    />
+                  </svg>
+                  Co-authorship (dashed)
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
+                  <svg width="18" height="6" aria-hidden="true">
+                    <line
+                      x1="0"
+                      y1="3"
+                      x2="18"
+                      y2="3"
+                      stroke={RELATIONSHIP_STYLES.thematic_similarity.stroke}
+                      strokeWidth="2"
+                      strokeDasharray="2,3"
+                    />
+                  </svg>
+                  Thematic Similarity (dotted)
+                </span>
               </div>
-            )}
+            </div>
           </>
         )}
       </div>
