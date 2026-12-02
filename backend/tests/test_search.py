@@ -6,6 +6,8 @@ from app.services.search_service import (
     _reconstruct_openalex_abstract,
     _request_with_retries,
     _search_arxiv,
+    _search_crossref,
+    _search_pubmed,
     search_academic_papers,
 )
 
@@ -184,3 +186,245 @@ async def test_search_arxiv_raises_on_non_403_http_error(monkeypatch):
 
     with pytest.raises(httpx.HTTPStatusError):
         await _search_arxiv(FakeClient(), "deep learning", 5)
+@pytest.mark.asyncio
+async def test_search_arxiv_successful_xml_parsing(monkeypatch):
+    """A successful Arxiv response should be parsed into paper dictionaries."""
+
+    xml = b"""
+    <feed xmlns="http://www.w3.org/2005/Atom"
+          xmlns:arxiv="http://arxiv.org/schemas/atom">
+        <entry>
+            <id>https://arxiv.org/abs/2401.12345</id>
+            <title>  A Great Research Paper  </title>
+            <summary>This is a useful abstract.</summary>
+            <published>2024-01-15T12:00:00Z</published>
+            <author>
+                <name>Researcher One</name>
+            </author>
+            <author>
+                <name>Researcher Two</name>
+            </author>
+            <link title="pdf"
+                  href="https://arxiv.org/pdf/2401.12345"/>
+            <arxiv:doi>10.1234/example.doi</arxiv:doi>
+        </entry>
+    </feed>
+    """
+
+    async def fake_sleep(delay):
+        pass
+
+    class FakeClient:
+        async def get(self, url, params=None, headers=None):
+            return httpx.Response(
+                200,
+                content=xml,
+                request=httpx.Request("GET", url),
+            )
+
+    monkeypatch.setattr(
+        "app.services.search_service.asyncio.sleep",
+        fake_sleep,
+    )
+    monkeypatch.setattr(
+        "app.services.search_service._last_arxiv_time",
+        0.0,
+    )
+
+    results = await _search_arxiv(
+        FakeClient(),
+        "research paper",
+        5,
+    )
+
+    assert len(results) == 1
+    paper = results[0]
+
+    assert paper["title"] == "A Great Research Paper"
+    assert paper["abstract"] == "This is a useful abstract."
+    assert paper["publication_date"] == "2024-01-15T12:00:00Z"
+    assert paper["arxiv_id"] == "2401.12345"
+    assert paper["doi"] == "10.1234/example.doi"
+    assert paper["pdf_url"] == "https://arxiv.org/pdf/2401.12345"
+    assert paper["authors"] == ["Researcher One", "Researcher Two"]
+    assert paper["source"] == "arxiv"
+
+
+@pytest.mark.asyncio
+async def test_search_pubmed_parses_search_and_article_results():
+    """PubMed should search for IDs and parse fetched article metadata."""
+
+    search_xml = b"""
+    <eSearchResult>
+        <IdList>
+            <Id>123456</Id>
+        </IdList>
+    </eSearchResult>
+    """
+
+    fetch_xml = b"""
+    <PubmedArticleSet>
+        <PubmedArticle>
+            <MedlineCitation>
+                <PMID>123456</PMID>
+                <Article>
+                    <ArticleTitle>PubMed Research Paper</ArticleTitle>
+                    <Abstract>
+                        <AbstractText Label="BACKGROUND">
+                            Background information.
+                        </AbstractText>
+                        <AbstractText>
+                            Main research findings.
+                        </AbstractText>
+                    </Abstract>
+                    <AuthorList>
+                        <Author>
+                            <ForeName>Alice</ForeName>
+                            <LastName>Smith</LastName>
+                        </Author>
+                    </AuthorList>
+                    <Journal>
+                        <JournalIssue>
+                            <PubDate>
+                                <Year>2025</Year>
+                                <Month>Jan</Month>
+                                <Day>10</Day>
+                            </PubDate>
+                        </JournalIssue>
+                    </Journal>
+                </Article>
+            </MedlineCitation>
+            <PubmedData>
+                <ArticleIdList>
+                    <ArticleId IdType="doi">10.5555/pubmed.test</ArticleId>
+                </ArticleIdList>
+            </PubmedData>
+        </PubmedArticle>
+    </PubmedArticleSet>
+    """
+
+    class FakeClient:
+        def __init__(self):
+            self.calls = []
+
+        async def get(self, url, params=None, headers=None):
+            self.calls.append(url)
+
+            if "esearch.fcgi" in url:
+                return httpx.Response(
+                    200,
+                    content=search_xml,
+                    request=httpx.Request("GET", url),
+                )
+
+            if "efetch.fcgi" in url:
+                return httpx.Response(
+                    200,
+                    content=fetch_xml,
+                    request=httpx.Request("GET", url),
+                )
+
+            raise AssertionError(f"Unexpected URL: {url}")
+
+    client = FakeClient()
+
+    results = await _search_pubmed(
+        client,
+        "machine learning",
+        5,
+    )
+
+    assert len(client.calls) == 2
+    assert len(results) == 1
+
+    paper = results[0]
+    assert paper["title"] == "PubMed Research Paper"
+    assert "Background information." in paper["abstract"]
+    assert "Main research findings." in paper["abstract"]
+    assert paper["authors"] == ["Alice Smith"]
+    assert paper["doi"] == "10.5555/pubmed.test"
+    assert paper["source"] == "pubmed"
+    assert paper["publication_date"].startswith("2025")
+
+
+@pytest.mark.asyncio
+async def test_search_pubmed_returns_empty_when_no_ids():
+    """PubMed should not fetch articles if the search returns no IDs."""
+
+    class FakeClient:
+        def __init__(self):
+            self.calls = 0
+
+        async def get(self, url, params=None, headers=None):
+            self.calls += 1
+            return httpx.Response(
+                200,
+                content=b"<eSearchResult><IdList /></eSearchResult>",
+                request=httpx.Request("GET", url),
+            )
+
+    client = FakeClient()
+
+    results = await _search_pubmed(
+        client,
+        "no matching papers",
+        5,
+    )
+
+    assert results == []
+    assert client.calls == 1
+
+
+@pytest.mark.asyncio
+async def test_search_crossref_parses_paper_metadata():
+    """Crossref should parse title, authors, DOI, date, and PDF link."""
+
+    class FakeClient:
+        async def get(self, url, params=None, headers=None):
+            return httpx.Response(
+                200,
+                json={
+                    "message": {
+                        "items": [
+                            {
+                                "title": ["Crossref Research Paper"],
+                                "author": [
+                                    {
+                                        "given": "Bob",
+                                        "family": "Jones",
+                                    }
+                                ],
+                                "DOI": "10.7777/crossref.test",
+                                "published-online": {
+                                    "date-parts": [[2024, 5, 20]]
+                                },
+                                "link": [
+                                    {
+                                        "URL": "https://example.com/paper.pdf",
+                                        "content-type": "application/pdf",
+                                    }
+                                ],
+                                "abstract": "<jats:p>Crossref abstract.</jats:p>",
+                            }
+                        ]
+                    }
+                },
+                request=httpx.Request("GET", url),
+            )
+
+    results = await _search_crossref(
+        FakeClient(),
+        "research paper",
+        5,
+    )
+
+    assert len(results) == 1
+
+    paper = results[0]
+    assert paper["title"] == "Crossref Research Paper"
+    assert paper["authors"] == ["Bob Jones"]
+    assert paper["doi"] == "10.7777/crossref.test"
+    assert paper["publication_date"] == "2024"
+    assert paper["pdf_url"] == "https://example.com/paper.pdf"
+    assert "Crossref abstract." in paper["abstract"]
+    assert paper["source"] == "crossref"

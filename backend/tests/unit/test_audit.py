@@ -1,11 +1,18 @@
 """Unit tests for Agent Audit Logging & Timeline Endpoint (Issue BE-17)."""
 
+"""Unit tests for Agent Audit Logging & Timeline Endpoint (Issue BE-17)."""
+
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import app.api.v1.reviews as reviews_api
 import pytest
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+import app.api.v1.reviews as reviews_api
 from app.api.deps import get_current_user_optional, get_db
 from app.api.v1.reviews import _safe_record_audit_event
 from app.main import app
@@ -14,11 +21,6 @@ from app.models.review import LiteratureReview, ReviewStatus
 from app.models.user import User
 from app.schemas.audit import ReviewAuditTimelineResponse, ReviewLogItem
 from app.services.audit_service import AuditService
-from fastapi import HTTPException
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-
 
 @pytest.fixture(autouse=True)
 def clean_dependency_overrides():
@@ -740,3 +742,144 @@ async def test_initial_graph_redis_failure_preserves_audit_and_atomic_pause(monk
     ]
     assert len(pause_logs) == 1
     assert pause_logs[0].status == "paused"
+
+@pytest.mark.asyncio
+async def test_record_review_event_defaults_payload_and_timestamp():
+    """Payload defaults to {}, and timestamp is set if DB does not populate it."""
+    db = SimpleNamespace(
+        add=MagicMock(),
+        commit=AsyncMock(),
+        rollback=AsyncMock(),
+    )
+
+    result = await AuditService.record_review_event(
+        db=db,
+        review_id=123,
+        agent_name="screening",
+        status="completed",
+        message="Screening completed",
+        payload=None,
+    )
+
+    assert result is not None
+    assert result.payload == {}
+    assert result.created_at is not None
+    assert result.created_at.tzinfo is not None
+
+    db.add.assert_called_once_with(result)
+    db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_record_review_event_supports_sync_refresh():
+    """A synchronous refresh method should not be awaited."""
+    db = SimpleNamespace(
+        add=MagicMock(),
+        commit=AsyncMock(),
+        refresh=MagicMock(return_value=None),
+        rollback=AsyncMock(),
+    )
+
+    result = await AuditService.record_review_event(
+        db=db,
+        review_id=321,
+        agent_name="query_expansion",
+        status="started",
+        message="Expanding query",
+    )
+
+    assert result is not None
+    db.refresh.assert_called_once_with(result)
+    assert result.created_at is not None
+
+
+@pytest.mark.asyncio
+async def test_record_review_event_refresh_failure_rolls_back():
+    """Refresh failure should return None and attempt rollback."""
+    db = SimpleNamespace(
+        add=MagicMock(),
+        commit=AsyncMock(),
+        refresh=AsyncMock(side_effect=RuntimeError("Refresh failed")),
+        rollback=AsyncMock(side_effect=RuntimeError("Rollback failed")),
+    )
+
+    result = await AuditService.record_review_event(
+        db=db,
+        review_id=456,
+        agent_name="paper_discovery",
+        status="completed",
+        message="Found papers",
+    )
+
+    assert result is None
+    db.commit.assert_awaited_once()
+    db.rollback.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_record_execution_event_db_failure_rolls_back():
+    """Execution event commit failure should return None and rollback."""
+    db = SimpleNamespace(
+        add=MagicMock(),
+        commit=AsyncMock(side_effect=RuntimeError("Commit failed")),
+        rollback=AsyncMock(),
+    )
+
+    result = await AuditService.record_execution_event(
+        db=db,
+        agent_name="system_monitor",
+        message="System check failed",
+    )
+
+    assert result is None
+    db.add.assert_called_once()
+    db.commit.assert_awaited_once()
+    db.rollback.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_record_execution_event_sets_timestamp_without_refresh():
+    """Execution timestamp should be assigned when DB does not populate it."""
+    db = SimpleNamespace(
+        add=MagicMock(),
+        commit=AsyncMock(),
+        rollback=AsyncMock(),
+    )
+
+    result = await AuditService.record_execution_event(
+        db=db,
+        agent_name="system_monitor",
+        message="System check passed",
+    )
+
+    assert result is not None
+    assert result.timestamp is not None
+    assert result.timestamp.tzinfo is not None
+
+
+@pytest.mark.asyncio
+async def test_get_system_execution_logs_applies_order_and_limit():
+    """Execution logs query should sort newest first and apply requested limit."""
+    mock_result = MagicMock()
+    mock_result.scalars.return_value.all.return_value = []
+
+    db = SimpleNamespace(
+        execute=AsyncMock(return_value=mock_result),
+    )
+
+    result = await AuditService.get_system_execution_logs(
+        db=db,
+        limit=7,
+    )
+
+    assert result == []
+    db.execute.assert_awaited_once()
+
+    statement = db.execute.await_args.args[0]
+
+    # SQLAlchemy's SELECT statement stores the limit and ordering.
+    assert statement._limit_clause.value == 7
+
+    order_by = str(statement._order_by_clauses[0]).upper()
+    assert "TIMESTAMP" in order_by
+    assert "DESC" in order_by
