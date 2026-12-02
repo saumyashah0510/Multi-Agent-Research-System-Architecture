@@ -25,8 +25,7 @@ This document details **how Unit & White-Box Testing was implemented** across bo
   ```powershell
   .venv\Scripts\python.exe -m pytest backend/tests --cov=app --cov-branch --cov-report=term-missing --cov-report=html
   ```
-- **Baseline Run Summary (`TEST-04`):** **379 collected across 35 test files** (**375 passed, 4 skipped** when local PostgreSQL/Redis are not running; CI runs all tests with `pgvector/pg16` and `redis:7-alpine`).
-  *(Note: After `baseline_coverage.txt` was recorded, PR #157 also added `+689` lines to `backend/tests/unit/test_audit.py`.)*
+- **Latest Run Summary (`TEST-05` — PR #185 + PR #157 + PR #178):** **466 passed, 0 failed, 0 skipped** across **35 test files** (`4,694` statements, `1,752` branches, **78%** overall statement+branch coverage — up from `72%` baseline in `TEST-04`).
 
 ### 2.1 Backend Test Files Inventory (35 Files)
 
@@ -38,7 +37,7 @@ This document details **how Unit & White-Box Testing was implemented** across bo
 | **Auth, OAuth & Access Control** | `unit/test_auth.py`, `unit/test_oauth.py`, `test_reviews_user.py`, `unit/test_rate_limit.py` | JWT signing/expiry/tampering, Google & GitHub OAuth exchanges, sliding-window rate limits, multi-tenant IDOR (`403`). |
 | **Guardrails, PDF & Models** | `test_guardrails.py`, `test_health.py`, `test_pdf.py`, `test_export.py`, `test_search.py`, `test_db.py`, `test_review_models.py`, `unit/test_audit.py`, `unit/test_pubmed_approval.py`, `test_placeholder.py` | Prompt-injection/XSS rejection, 10 SSRF URL blocks, ReportLab/S3 export, ORM models, schemas, audit logging. |
 
-### 2.2 Backend Module-by-Module Coverage (`72%` Baseline — `4,464` Stmts, `1,650` Branches)
+### 2.2 Backend Module-by-Module Coverage (`78%` Overall — `4,694` Stmts, `1,752` Branches)
 
 | Module (`backend/app/...`) | Stmts | Miss | Branch | BrPart | Cover | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -46,48 +45,47 @@ This document details **how Unit & White-Box Testing was implemented** across bo
 | `agents/state.py` | 21 | 0 | 0 | 0 | **100%** | Complete |
 | `db/base.py` | 3 | 0 | 0 | 0 | **100%** | Complete |
 | `schemas/agent_outputs.py`, `audit.py`, `chat.py`, `graph.py`, `oauth.py`, `paper.py` | 136 | 0 | 0 | 0 | **100%** | Complete |
+| `services/redis_service.py` | 57 | 0 | 10 | 1 | **99%** | High (`TEST-05`) |
+| `services/vector_service.py` | 160 | 2 | 66 | 3 | **98%** | High (`TEST-05`, up from 62%) |
 | `api/v1/auth.py` | 58 | 1 | 12 | 1 | **97%** | High |
 | `models/review.py` | 32 | 1 | 0 | 0 | **97%** | High |
-| `services/redis_service.py` | 57 | 1 | 10 | 2 | **96%** | High |
 | `models/paper.py` | 24 | 1 | 0 | 0 | **96%** | High |
 | `core/security.py` | 42 | 1 | 14 | 2 | **95%** | High |
 | `schemas/auth.py` | 38 | 1 | 4 | 1 | **95%** | High |
 | `models/user.py` | 19 | 1 | 0 | 0 | **95%** | High |
 | `models/chunk.py` | 18 | 1 | 0 | 0 | **94%** | High |
+| `main.py` | 31 | 2 | 0 | 0 | **94%** | High |
 | `agents/nodes/human_interrupt_node.py` | 36 | 1 | 20 | 3 | **93%** | High |
 | `agents/nodes/screening_node.py` | 117 | 9 | 44 | 4 | **92%** | High |
+| `services/audit_service.py` | 63 | 2 | 16 | 4 | **92%** | High (`TEST-05` / PR #157, up from 38%) |
 | `models/log.py` | 25 | 2 | 0 | 0 | **92%** | High |
 | `core/guardrails.py` | 87 | 6 | 36 | 5 | **91%** | High |
 | `api/v1/health.py` | 30 | 2 | 4 | 1 | **91%** | High |
 | `agents/nodes/query_expansion_node.py` | 77 | 8 | 20 | 1 | **91%** | High |
+| `services/chat_service.py` | 58 | 5 | 28 | 2 | **90%** | High (`TEST-05`, up from 9%) |
 | `api/deps.py` | 30 | 3 | 8 | 1 | **89%** | High |
 | `services/auth_service.py` | 56 | 3 | 18 | 6 | **88%** | High |
-| `core/config.py` / `main.py` | 95 | 10 | 6 | 3 | **87%** | High |
 | `core/rate_limit.py` | 54 | 5 | 10 | 2 | **86%** | High |
 | `agents/nodes/discovery_node.py` | 92 | 8 | 42 | 9 | **86%** | High |
 | `agents/nodes/pdf_extractor_node.py` | 72 | 8 | 34 | 8 | **85%** | High |
 | `agents/checkpointer.py` | 154 | 23 | 42 | 5 | **84%** | Good |
 | `services/export_service.py` | 201 | 32 | 38 | 4 | **82%** | Good |
 | `services/graph_service.py` | 131 | 15 | 78 | 18 | **82%** | Good |
-| `services/oauth_service.py` | 163 | 22 | 84 | 25 | **80%** | Good |
+| `services/oauth_service.py` | 163 | 23 | 84 | 24 | **80%** | Good |
 | `agents/nodes/citation_verifier_node.py` | 138 | 25 | 64 | 20 | **78%** | Moderate |
 | `agents/nodes/report_synthesis_node.py` | 473 | 86 | 248 | 49 | **78%** | Moderate |
 | `services/groq_service.py` | 65 | 16 | 14 | 1 | **78%** | Moderate |
+| `core/config.py` | 64 | 11 | 6 | 1 | **77%** | Moderate |
+| `services/search_service.py` | 262 | 49 | 114 | 28 | **76%** | Moderate (`TEST-05` / PR #178, up from 21%) |
+| `db/session.py` | 28 | 4 | 8 | 3 | **75%** | Moderate (up from 53%) |
 | `agents/nodes/gap_analysis_node.py` | 105 | 23 | 40 | 11 | **74%** | Moderate |
 | `agents/tracing.py` | 24 | 5 | 6 | 1 | **73%** | Moderate |
-| `api/v1/ws.py` | 128 | 32 | 50 | 12 | **71%** | Target for `TEST-05` |
-| `services/pdf_service.py` | 365 | 119 | 154 | 23 | **65%** | Target for `TEST-05` |
-| `agents/nodes/vector_embedding_node.py` | 244 | 73 | 170 | 28 | **64%** | Target for `TEST-05` |
-| `services/vector_service.py` | 160 | 54 | 66 | 17 | **62%** | Target for `TEST-05` |
-| `db/session.py` | 28 | 11 | 8 | 2 | **53%** | Target for `TEST-05` |
-| `api/v1/reviews.py` | 519 | 225 | 198 | 37 | **52%** | Target for `TEST-05` |
-| `services/audit_service.py` | 39 | 24 | 0 | 0 | **38%** | Updated in PR #157 |
-| `services/search_service.py` | 197 | 148 | 78 | 4 | **21%** | Target for `TEST-05` |
-| `services/chat_service.py` | 58 | 50 | 28 | 0 | **9%** | Target for `TEST-05` |
+| `api/v1/ws.py` | 128 | 31 | 50 | 11 | **72%** | Moderate |
+| `services/pdf_service.py` | 365 | 99 | 154 | 25 | **70%** | Moderate (up from 65%) |
+| `agents/nodes/vector_embedding_node.py` | 244 | 73 | 170 | 28 | **64%** | Core node |
+| `api/v1/reviews.py` | 660 | 228 | 248 | 57 | **61%** | Up from 52% |
 | `agents/nodes/synthesis_node.py`, `api/v1/papers.py`, `schemas/review.py` | 11 | 11 | 0 | 0 | **0%** | Legacy/minimal stubs |
-| **TOTAL (Baseline `TEST-04`)** | **4464** | **1067** | **1650** | **306** | **72%** | **Pending `TEST-05` expansion** |
-
-> **Pending (`TEST-05` / `#162`):** Close remaining branches in `chat_service.py`, `search_service.py`, `vector_service.py`, `pdf_service.py`, `ws.py`, and `reviews.py` (`/graph` & `/retry` IDOR, SQLi payloads, exact `min-1`/`max+1` boundaries), then save `docs/testing-reports/backend/final_coverage.txt` and update this table.
+| **TOTAL (Post-`TEST-05`)** | **4694** | **827** | **1752** | **340** | **78%** | **466 passed, 0 failed** |
 
 ---
 

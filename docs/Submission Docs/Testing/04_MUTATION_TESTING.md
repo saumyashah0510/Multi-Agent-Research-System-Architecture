@@ -34,8 +34,17 @@ $$\text{Mutation Score} = \frac{\text{Killed} + \text{Timeout}}{\text{Total Muta
 
 ---
 
-## 2. Backend Mutation Testing (`cosmic-ray` / `mutmut`) — PENDING (`TEST-06` / `#163`)
+## 2. Backend Mutation Testing (`Cosmic Ray`) — DONE (`TEST-06`, PR #186)
 
-- **Planned Target:** `backend/app/core/guardrails.py` (pure synchronous input sanitization, query validation, prompt-injection & SSRF URL checks) using `backend/tests/test_guardrails.py`.
-- **Tool:** `cosmic-ray` (native Windows) or `mutmut` (WSL/Linux/macOS).
-- **Expected Artifacts (`TEST-06`):** `cosmic-ray.toml` and `docs/testing-reports/backend/mutation_report.txt` (to be summarized here once PR for `#163` merges).
+- **Tooling:** `cosmic-ray` (native Windows mutation testing runner)
+- **Configuration:** [cosmic-ray.toml](../../../cosmic-ray.toml) (`timeout = 30`, `distributor = "local"`)
+- **Target Module:** `backend/app/core/guardrails.py` (input sanitization, query length validation, prompt-injection & SSRF URL guardrails)
+- **Test Suite Executed:** `python -m pytest backend/tests/test_guardrails.py -q`
+- **Source Report:** [backend/mutation_report.txt](../../testing-reports/backend/mutation_report.txt)
+
+| Metric | Count / Value | Meaning |
+| :--- | :---: | :--- |
+| **Total Mutants (Jobs)** | **98** | `100.00%` of jobs completed |
+| **Killed Mutants** | **70** | `test_guardrails.py` failed as expected when the mutant was injected |
+| **Survived Mutants** | **28** (`28.57%`) | Mutant executed without failing an assertion (e.g., numeric constant/loop-boundary replacements) |
+| **Backend Mutation Score** | **71.43%** | `70 / 98` |
