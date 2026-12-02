@@ -32,7 +32,11 @@ MANIFEST
 .coverage
 .coverage.*
 htmlcov/
-docs/testing-reports/e2e/html-report/
+docs/testing-reports/
+playwright-report/
+test-results/
+frontend/coverage/
+frontend/.stryker-tmp/
 nosetests.xml
 coverage.xml
 *.cover
