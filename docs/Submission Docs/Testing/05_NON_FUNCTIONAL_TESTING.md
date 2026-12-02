@@ -45,8 +45,9 @@ Initial pre-optimization LCP measured `3.23 s`–`20.9 s`. The following optimiz
 - **Result:** **PASS** — `0` matches for API key prefixes (`AIza*`, `sk-*`, `ghp_*`, `gho_*`, `AKIA*`), private keys, embedded JWTs, or `client_secret`. Four benign keyword matches (`password` form field state, runtime `Bearer ${token}` header helper, login/signup JSON payloads) were reviewed and confirmed safe.
 - **CSP Follow-Up Note:** `vite.config.ts` (`optimizeIndexHtml`) inlines `<style>` and `index.html` uses async font `onload`; if strict Content-Security-Policy headers are added later, hashes/nonces will be needed.
 
-### 2.3 Backend Static Security (`Bandit` SAST) & Runtime Protections — DONE
-- **Bandit SAST (`bandit -r backend/app -ll`):** Runs in [.pre-commit-config.yaml](../../../.pre-commit-config.yaml) and [.github/workflows/ci.yml](../../../.github/workflows/ci.yml) — **PASS (`0` medium/high findings)** (`B101` skipped via `pyproject.toml`; approved `# nosec` entries only in `checkpointer.py` and `guardrails.py`).
+### 2.3 Backend Static Security (`Bandit` SAST), Dependency Audit (`pip-audit`) & Runtime Protections — DONE (`TEST-06`, PR #186)
+- **Bandit SAST ([backend/bandit_report.txt](../../testing-reports/backend/bandit_report.txt)):** `bandit -r backend/app -ll` scanned **8,593 lines of code** (`0` files skipped, `2` `#nosec` exclusions) — **PASS (`0` High, `0` Medium, `15` Low)**; also enforced in [.pre-commit-config.yaml](../../../.pre-commit-config.yaml) and [.github/workflows/ci.yml](../../../.github/workflows/ci.yml).
+- **Python Dependency Audit ([backend/pip_audit_report.txt](../../testing-reports/backend/pip_audit_report.txt)):** `pip-audit` on `backend/requirements.txt` — **PASS (`No known vulnerabilities found`)**.
 - **Application Security Controls Verified by Tests:**
   - **IDOR Prevention (`test_reviews_user.py`):** Cross-user access returns `403 Forbidden`.
   - **SSRF & Prompt Injection (`test_guardrails.py`):** Blocks 10 private/metadata/non-HTTPS SSRF targets and `<script>` / prompt-injection inputs (`HTTP 400`).
@@ -82,8 +83,4 @@ Initial pre-optimization LCP measured `3.23 s`–`20.9 s`. The following optimiz
 
 ---
 
-## 5. Pending Non-Functional Tasks (`TEST-06`)
-
-| Issue | Pending Task | Target Metrics / Artifacts |
-| :--- | :--- | :--- |
-| **`TEST-06` (#163)** | Export `bandit_report.txt` and run `pip-audit -r backend/requirements.txt` | `docs/testing-reports/backend/bandit_report.txt`, `pip_audit_report.txt` |
+> **All Non-Functional Testing Tasks (`TEST-06`, `TEST-09`, `TEST-11`) Are Complete.**
