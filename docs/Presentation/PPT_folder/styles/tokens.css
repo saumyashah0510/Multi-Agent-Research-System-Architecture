@@ -1,0 +1,173 @@
+:root {
+  /* 3.1 Color palette */
+  --color-text-primary: #000000;
+  --color-text-secondary: #6B7280;
+  --color-surface: #F6F8FB;
+  --color-accent: #DFFFAA;
+  --color-button-primary: #000000;
+  --color-button-primary-text: #FFFFFF;
+
+  /* Interactive / Brand Colors */
+  --color-primary-blue: #4F6BF7;
+  --color-primary-blue-hover: #3D59E3;
+
+  /* Status / Pill Colors */
+  --color-pill-sky: #BDE3FA;
+  --color-pill-sky-text: #1F2937;
+
+  /* Danger / Alert Colors */
+  --color-danger: #EF4444;
+  --color-danger-hover: #DC2626;
+
+  /* Success / Verification / Relevance / Completed Colors (Single Source of Truth) */
+  --color-success: #2E7D32;
+  --color-success-dark: #1B5E20;
+  --color-success-light: #E3FBD6;
+  --color-success-border: rgba(46, 125, 50, 0.3);
+  --color-success-text: #1B5E20;
+  --color-success-text-subtle: rgba(27, 94, 32, 0.85);
+
+  /* Section tint colors (closed set) */
+  --tint-mint: #E0FBC0;
+  --tint-lavender: #E3E4FA;
+  --tint-sky: #DDEEFB;
+
+  /* Dark tint counterparts */
+  --lavender-dark: #4449AC;
+  --sky-dark: #007CDB;
+  --mint-dark: #549531;
+
+  --color-lavender-dark: #4449AC;
+  --color-sky-dark: #007CDB;
+  --color-mint-dark: #549531;
+
+  /* --- Brand Tokens (Figma) --- */
+  --brand-primary: #C5E88A;
+  --brand-subtle: #F1FFDA;
+
+  /* --- Surface Tokens (Figma) --- */
+  --surface-page: var(--color-surface); /* #F6F8FB - already exists */
+  --surface-card: #FFFFFF;
+  --surface-muted: #F3F4F6;
+
+  /* --- Border Tokens (Figma) --- */
+  --border-default: #E5E7EB;
+  --border-subtle: #F0F1F3;
+
+  /* --- Text Tokens (Figma) --- */
+  --text-primary: var(--color-text-primary); /* #000000 - already exists */
+  --text-secondary: #4B5563;
+  --text-disabled: #9CA3AF;
+  --text-inverse: var(--color-button-primary-text); /* #FFFFFF - already exists */
+
+  /* --- Accent Tokens (Figma - mapped to existing tint variables) --- */
+  --accent-lavender: var(--tint-lavender); /* #E3E4FA */
+  --accent-sky: var(--tint-sky);           /* #DDEEFB */
+  --accent-mint: var(--tint-mint);         /* #E0FBC0 */
+  --accent-lavender-dark: var(--lavender-dark); /* #4449AC */
+  --accent-sky-dark: var(--sky-dark);           /* #007CDB */
+  --accent-mint-dark: var(--mint-dark);         /* #549531 */
+
+  /* --- Semantic Status Tokens (Figma + Single Source of Truth) --- */
+  --status-error: var(--color-danger);     /* #EF4444 */
+  --status-error-dark: var(--color-danger-hover); /* #DC2626 */
+  --status-error-text: #B91C1C;
+  --status-warning: #F59E0B;
+  --status-warning-light: #FEF3C7;
+  --status-warning-text: #92400E;
+  --status-success: #4C7A3F;
+
+  /* --- Semantic Info / Blue Tokens (Unified across the entire project) --- */
+  --status-info: var(--sky-dark);          /* #007CDB - primary semantic info/active blue */
+  --status-info-text: var(--sky-hover);    /* #005FA8 - high contrast text on info-bg */
+  --status-info-bg: var(--tint-sky);       /* #DDEEFB - soft sky blue surface/tint */
+  --status-info-pill: var(--color-pill-sky); /* #BDE3FA - pill/badge sky blue */
+
+  /* --- Graph & Visualization Tokens --- */
+  --graph-edge: #94A3B8;
+
+  /* --- Tint Border & Interactive Hover Tokens --- */
+  --border-mint: #bfe8b2;
+  --border-mint-active: #a5df97;
+  --border-sky: #b2dbfa;
+  --border-sky-active: #9ed2fa;
+  --border-lavender: #c2c5f6;
+  --border-lavender-active: #b3b7f5;
+  --sky-hover: #005fa8;
+  --sky-border-hover: #90cdf4;
+
+  /* Gradients */
+  --gradient-card-mint: linear-gradient(135deg, #BFE8B2 0%, #D2F0C6 50%, #E2F6DB 100%);
+  --gradient-card-lavender: linear-gradient(135deg, #C2C5F6 0%, #D4D7F8 50%, #E6E7FA 100%);
+  --gradient-card-sky: linear-gradient(135deg, #B2DBFA 0%, #C8E5FC 50%, #E0EFFD 100%);
+  --gradient-auth-bg: linear-gradient(135deg, #c1cefa 0%, #A2D9FF 100%);
+  --gradient-hero-bg: linear-gradient(180deg, var(--color-accent) 0%, var(--color-surface) 580px, var(--color-surface) 580px);
+  --gradient-page-bg: linear-gradient(180deg, var(--color-accent) 0%, var(--color-surface) 100vh, var(--color-surface) 100vh);
+  --gradient-footer-bg: linear-gradient(180deg, var(--color-surface) 0%, var(--color-accent) 100%);
+
+  /* 3.2 Typography */
+  --font-serif: "Domine", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --line-height-heading: 1.1;
+  --line-height-body: 1.15;
+
+  /* 3.3 Text scale */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 36px;
+
+  /* 3.4 Spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  /* 3.5 Radius scale */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
+
+  /* 3.6 Elevation (shadow) tokens */
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-button: 0 1px 3px rgba(0, 0, 0, 0.15);
+  --shadow-container: 0 8px 30px rgba(0, 0, 0, 0.06);
+  --shadow-container-hover: 0 12px 40px rgba(0, 0, 0, 0.09);
+
+  /* 3.7 Motion tokens */
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 3.8 Layout tokens */
+  --container-max-width: 1200px;
+  --page-gutter: 16px;
+  --breakpoint-tablet: 768px;
+
+  /* 3.9 Focus tokens */
+  --focus-ring-color: #000000;
+  --focus-ring-width: 2px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --page-gutter: 24px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-gutter: 48px;
+  }
+}
