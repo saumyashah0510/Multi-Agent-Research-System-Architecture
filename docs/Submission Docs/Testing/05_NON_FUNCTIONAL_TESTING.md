@@ -1,0 +1,62 @@
+# 05 — Non-Functional Testing (Performance, Security & Usability)
+
+This document summarizes **Non-Functional Testing** results covering **Frontend Performance & Usability (Google Lighthouse)**, **Frontend & Backend Security (`npm audit`, Bundle Scan, Bandit SAST, IDOR/SSRF)**, and the remaining **Load & Dependency Audit** tasks.
+
+---
+
+## 1. Frontend Performance & Usability (`Google Lighthouse`) — DONE (`TEST-09`)
+
+- **Command:** `npm run build && npm run preview` (`http://localhost:4173/`) → `npx lighthouse http://localhost:4173 --output=html`
+- **Source HTML Report:** [frontend/lighthouse_report.html](../../testing-reports/frontend/lighthouse_report.html)
+
+### 1.1 Lighthouse Scores & Core Web Vitals
+
+| Category / Metric | Measured Result | Target Threshold | Status |
+| :--- | :---: | :---: | :---: |
+| **Performance Score** | **88 / 100** | — | **PASS** |
+| **Accessibility Score** | **100 / 100** | `>= 90` | **PASS** |
+| **Best Practices Score** | **96 / 100** | — | **PASS** |
+| **SEO Score** | **92 / 100** | — | **PASS** |
+| **Largest Contentful Paint (LCP)** | **2.5 s** (`~2.45 s`) | `< 2.5 s` | **PASS** |
+| **First Contentful Paint (FCP)** | **1.0 s** | `< 1.8 s` | **PASS** |
+| **Total Blocking Time (TBT)** | **370 ms** | — | Good |
+| **Cumulative Layout Shift (CLS)** | **0.058** | `< 0.1` | **PASS** |
+| **Speed Index** | **1.7 s** | — | Good |
+
+### 1.2 Performance Optimizations Verified (`PR #177`)
+Initial pre-optimization LCP measured `3.23 s`–`20.9 s`. The following optimizations brought LCP under `2.5 s` without breaking any app/D3/auth logic:
+- Removed `framer-motion` from landing critical-path components (`Button.tsx`, `Hero.tsx`, `FeatureCard.tsx`) in favor of CSS transitions.
+- Lazy-loaded secondary routes (`Dashboard`, `ReviewDetail`, `Login`, `Signup`, `AuthCallback`) in `App.tsx` with a lightweight `RouteFallback`.
+- Split heavy `d3-vendor`, `markdown-vendor`, and `react-vendor` chunks in `vite.config.ts`, excluding `d3-vendor` and `markdown-vendor` from `/` module preloads.
+- Converted `home_1`–`home_5` assets to `.webp` (`6.47 MB` → `188 KB`) and compressed `Scholaris_logo.png` (`210 KB` → `11 KB`), adding `width`/`height`, `fetchPriority="high"` on the LCP image, async Google Fonts, and inlined critical CSS.
+
+---
+
+## 2. Security Testing
+
+### 2.1 Frontend Dependency Audit ([frontend/npm_audit.txt](../../testing-reports/frontend/npm_audit.txt)) — DONE (`TEST-09`)
+- **Remediation Run:** `npm audit fix` resolved **4 high** and **2 moderate** non-breaking vulnerabilities (`vite`, `react-router`, `react-router-dom`, `source-map-js`, `qs`).
+- **7 Remaining Tracked Advisories (`0` High, `0` Critical, `3` Moderate, `4` Low):**
+  - `katex` (`0.11.0–0.18.1`, via `remark-math` / `rehype-katex`): fix requires a breaking upgrade to `0.19.1` (tracked separately so math rendering is not destabilized before submission).
+  - `minimatch` (`7.0.0–11.0.0`): transitive dev-only dependency via `@stryker-mutator/core` (never shipped in `frontend/dist/`).
+
+### 2.2 Production Bundle Secret Scan ([frontend/bundle_security_check.txt](../../testing-reports/frontend/bundle_security_check.txt)) — DONE (`TEST-09`)
+- **Scope:** Scanned all compiled `frontend/dist/assets/*.js`, `*.css`, and `index.html`.
+- **Result:** **PASS** — `0` matches for API key prefixes (`AIza*`, `sk-*`, `ghp_*`, `gho_*`, `AKIA*`), private keys, embedded JWTs, or `client_secret`. Four benign keyword matches (`password` form field state, runtime `Bearer ${token}` header helper, login/signup JSON payloads) were reviewed and confirmed safe.
+- **CSP Follow-Up Note:** `vite.config.ts` (`optimizeIndexHtml`) inlines `<style>` and `index.html` uses async font `onload`; if strict Content-Security-Policy headers are added later, hashes/nonces will be needed.
+
+### 2.3 Backend Static Security (`Bandit` SAST) & Runtime Protections — DONE
+- **Bandit SAST (`bandit -r backend/app -ll`):** Runs in [.pre-commit-config.yaml](../../../.pre-commit-config.yaml) and [.github/workflows/ci.yml](../../../.github/workflows/ci.yml) — **PASS (`0` medium/high findings)** (`B101` skipped via `pyproject.toml`; approved `# nosec` entries only in `checkpointer.py` and `guardrails.py`).
+- **Application Security Controls Verified by Tests:**
+  - **IDOR Prevention (`test_reviews_user.py`):** Cross-user access returns `403 Forbidden`.
+  - **SSRF & Prompt Injection (`test_guardrails.py`):** Blocks 10 private/metadata/non-HTTPS SSRF targets and `<script>` / prompt-injection inputs (`HTTP 400`).
+  - **Rate Limiting (`unit/test_rate_limit.py`):** Redis sliding-window middleware verified.
+
+---
+
+## 3. Pending Non-Functional Tasks (`TEST-06` & `TEST-11`)
+
+| Issue | Pending Task | Target Metrics / Artifacts |
+| :--- | :--- | :--- |
+| **`TEST-06` (#163)** | Export `bandit_report.txt` and run `pip-audit -r backend/requirements.txt` | `docs/testing-reports/backend/bandit_report.txt`, `pip_audit_report.txt` |
+| **`TEST-11` (#168)** | Run lightweight `Locust` load test (`10–15` concurrent users, `30–60s`, non-AI endpoints `/api/v1/health`, `/openapi.json`, `/reviews` GET with AI keys cleared) + optional Docker OWASP ZAP baseline scan | `tests/load/locustfile.py`, `locust_report.html`, `locust_stats.csv`, optional `zap_baseline_report.html` (summarize `p95`/`p99` latency & RPS here upon merge) |
