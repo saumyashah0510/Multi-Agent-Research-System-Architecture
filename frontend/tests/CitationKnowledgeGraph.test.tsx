@@ -260,21 +260,99 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     }
   });
 
-  it("colors isolated nodes with neutral grey and connected nodes with cluster colors", async () => {
+  it("renders all nodes neutral by default and highlights cluster members when a cluster is selected", async () => {
     const { container } = render(<CitationKnowledgeGraph reviewId="42" />);
     await flush();
 
-    // In mockGraphData, paper_1 and paper_2 are linked, while paper_3 is isolated (0 links)
     const circles = container.querySelectorAll(".node-item circle");
     expect(circles.length).toBe(3);
 
-    // Connected nodes (paper_1 and paper_2) have thematic cluster color from CLUSTER_COLORS
+    // Default state (no cluster selected): all nodes are neutral hollow
+    circles.forEach((circle) => {
+      expect(circle.getAttribute("fill")).toBe("transparent");
+    });
+
+    // Select first cluster from legend: only its member papers receive its cluster color
+    const legend = screen.getByTestId("graph-legend");
+    const transformersBtn = within(legend)
+      .getAllByTestId("cluster-legend-item")
+      .find((el) => el.getAttribute("data-cluster") === "Transformers & Self-Attention");
+    expect(transformersBtn).toBeTruthy();
+    fireEvent.click(transformersBtn!);
+
     expect(circles[0]?.getAttribute("fill")).toBe("#3B82F6");
     expect(circles[1]?.getAttribute("fill")).toBe("#3B82F6");
+    expect(circles[2]?.getAttribute("fill")).toBe("transparent");
+  });
 
-    // Isolated node (paper_3) has neutral grey ISOLATED_NODE_COLOR (#94A3B8)
-    expect(circles[2]?.getAttribute("fill")).toBe(ISOLATED_NODE_COLOR);
-    expect(ISOLATED_NODE_COLOR).toBe("#94A3B8");
+  it("supports switching clusters, multi-cluster papers, clearing selection, and preserving inspector behavior", async () => {
+    const multiClusterGraph: CitationGraphResponse = {
+      ...mockGraphData,
+      nodes: [
+        {
+          ...mockGraphData.nodes[0]!,
+          clusters: ["Transformers & Self-Attention", "Convolutional Networks"],
+        },
+        mockGraphData.nodes[1]!,
+        mockGraphData.nodes[2]!,
+      ],
+    };
+    vi.mocked(fetchReviewGraph).mockResolvedValueOnce(multiClusterGraph);
+
+    const { container } = render(<CitationKnowledgeGraph reviewId="42" />);
+    await flush();
+
+    const circles = Array.from(container.querySelectorAll(".node-item circle"));
+    expect(circles.length).toBe(3);
+    const initialFirstCircle = circles[0];
+
+    const legend = screen.getByTestId("graph-legend");
+    const clusterButtons = within(legend).getAllByTestId("cluster-legend-item");
+    const transformersBtn = clusterButtons.find(
+      (el) => el.getAttribute("data-cluster") === "Transformers & Self-Attention"
+    )!;
+    const cnnBtn = clusterButtons.find(
+      (el) => el.getAttribute("data-cluster") === "Convolutional Networks"
+    )!;
+
+    // Select Cluster 1: paper_1 (multi-cluster) and paper_2 are highlighted
+    fireEvent.click(transformersBtn);
+    expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
+    expect(circles[1]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
+    expect(circles[2]?.getAttribute("fill")).toBe("transparent");
+    // Ensure SVG node elements were updated in place without restarting simulation
+    expect(container.querySelectorAll(".node-item circle")[0]).toBe(initialFirstCircle);
+
+    // Switch to Cluster 2: paper_1 (multi-cluster) AND paper_3 are highlighted with Cluster 2 color
+    fireEvent.click(cnnBtn);
+    expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[1]);
+    expect(circles[1]?.getAttribute("fill")).toBe("transparent");
+    expect(circles[2]?.getAttribute("fill")).toBe(CLUSTER_COLORS[1]);
+
+    // Selecting a node still opens Paper Inspector & preserves cluster highlighting
+    fireEvent.click(container.querySelectorAll(".node-item")[0]!);
+    const inspector = screen.getByTestId("paper-inspector-card");
+    expect(within(inspector).getByTestId("inspector-paper-title").textContent).toBe(
+      "Attention Is All You Need"
+    );
+    expect(within(inspector).getByTestId("inspector-paper-cluster").textContent).toContain(
+      "Transformers & Self-Attention, Convolutional Networks"
+    );
+    expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[1]);
+
+    // Clicking the active cluster again clears selection back to neutral hollow
+    fireEvent.click(cnnBtn);
+    circles.forEach((circle) => {
+      expect(circle.getAttribute("fill")).toBe("transparent");
+    });
+
+    // Selecting again and using the Clear button also resets to neutral
+    fireEvent.click(transformersBtn);
+    expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
+    fireEvent.click(screen.getByTestId("clear-cluster-filter"));
+    circles.forEach((circle) => {
+      expect(circle.getAttribute("fill")).toBe("transparent");
+    });
   });
 
   it("hides all node title labels by default and displays only the selected node's title on click", async () => {

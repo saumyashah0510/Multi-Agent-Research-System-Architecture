@@ -119,6 +119,28 @@ function getEdgeStyle(rawType?: string, weight?: number) {
 }
 
 /**
+ * Extracts all unique trimmed thematic cluster names assigned to a node,
+ * supporting both single `cluster` and multi-cluster `clusters` fields.
+ */
+function getNodeClusters(node: GraphNode): string[] {
+  const result: string[] = [];
+  const seen = new Set<string>();
+  const add = (val: unknown) => {
+    if (typeof val !== "string") return;
+    const trimmed = val.trim();
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      result.push(trimmed);
+    }
+  };
+  if (Array.isArray(node.clusters)) {
+    node.clusters.forEach(add);
+  }
+  add(node.cluster);
+  return result;
+}
+
+/**
  * Calculates spatial centroid target coordinates for a node's thematic cluster.
  * Adapts cluster orbit radius to graph size and viewport dimensions.
  */
@@ -131,10 +153,11 @@ function getClusterTarget(
 ): { x: number; y: number } {
   const centerX = width / 2;
   const centerY = height / 2;
-  if (!node.cluster || clusters.length === 0) {
+  const primaryCluster = getNodeClusters(node)[0];
+  if (!primaryCluster || clusters.length === 0) {
     return { x: centerX, y: centerY };
   }
-  const idx = clusters.indexOf(node.cluster.trim());
+  const idx = clusters.indexOf(primaryCluster);
   if (idx < 0) {
     return { x: centerX, y: centerY };
   }
@@ -240,6 +263,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
+  const [selectedCluster, setSelectedCluster] = useState<string | null>(null);
   const [dimensions, setDimensions] = useState<{ width: number; height: number }>({
     width: 800,
     height: 500,
@@ -258,8 +282,10 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
   const dimensionsRef = useRef(dimensions);
   const selectedNodeRef = useRef<GraphNode | null>(null);
   const hoveredNodeRef = useRef<GraphNode | null>(null);
+  const selectedClusterRef = useRef<string | null>(null);
   const activeFiltersRef = useRef(activeFilters);
   const highlightFnRef = useRef<((node: GraphNode | null) => void) | null>(null);
+  const applyClusterHighlightFnRef = useRef<(() => void) | null>(null);
   const updateLabelsFnRef = useRef<((selected: GraphNode | null) => void) | null>(null);
   const applyFiltersFnRef = useRef<(() => void) | null>(null);
 
@@ -347,24 +373,12 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     [preparedLinks, activeFilters, isLinkVisible]
   );
 
-  // Connected nodes based on ALL valid edges (stable node coloring)
-  const connectedNodeIds = useMemo(() => {
-    const connected = new Set<string>();
-    for (const l of preparedLinks) {
-      connected.add(getEndpointId(l.source));
-      connected.add(getEndpointId(l.target));
-    }
-    return connected;
-  }, [preparedLinks]);
-
   // Derive unique clusters for consistent color mapping across the graph
   const uniqueClusters = useMemo(() => {
     if (!data?.nodes) return [];
     const clusters = new Set<string>();
     data.nodes.forEach((n) => {
-      if (n.cluster && n.cluster.trim()) {
-        clusters.add(n.cluster.trim());
-      }
+      getNodeClusters(n).forEach((c) => clusters.add(c));
     });
     return Array.from(clusters);
   }, [data]);
@@ -374,20 +388,41 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     return d3.scaleOrdinal<string>().domain(uniqueClusters).range(CLUSTER_COLORS);
   }, [uniqueClusters]);
 
-  const getNodeColor = useCallback(
-    (node: GraphNode, fallbackIndex: number = 0): string => {
-      // Isolated nodes (zero valid connections) receive neutral grey color
-      if (!connectedNodeIds.has(node.id)) {
-        return ISOLATED_NODE_COLOR;
-      }
-      if (node.cluster && node.cluster.trim()) {
-        const scaled = clusterColorScale(node.cluster.trim());
-        if (scaled) return scaled;
-      }
-      const fallback = CLUSTER_COLORS[fallbackIndex % CLUSTER_COLORS.length];
-      return fallback ?? DEFAULT_COLOR;
+  const getClusterColor = useCallback(
+    (clusterName: string): string => {
+      return clusterColorScale(clusterName) ?? DEFAULT_COLOR;
     },
-    [connectedNodeIds, clusterColorScale]
+    [clusterColorScale]
+  );
+
+  const getNodeVisualColors = useCallback(
+    (
+      node: GraphNode,
+      activeCluster: string | null,
+      isActiveNode: boolean
+    ): { fill: string; fillOpacity: number; stroke: string } => {
+      if (!activeCluster) {
+        return {
+          fill: "transparent",
+          fillOpacity: 1,
+          stroke: isActiveNode ? "#1E293B" : "#64748B",
+        };
+      }
+      const isMember = getNodeClusters(node).includes(activeCluster);
+      if (isMember) {
+        return {
+          fill: getClusterColor(activeCluster),
+          fillOpacity: 0.92,
+          stroke: isActiveNode ? "#1E293B" : "#FFFFFF",
+        };
+      }
+      return {
+        fill: "transparent",
+        fillOpacity: 1,
+        stroke: isActiveNode ? "#1E293B" : "#94A3B8",
+      };
+    },
+    [getClusterColor]
   );
 
   // Incoming & outgoing direct citations for the selected node
@@ -503,6 +538,14 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     }
   }, [activeFilters]);
 
+  // Synchronize selectedCluster ref and update node highlighting without restarting D3 simulation
+  useEffect(() => {
+    selectedClusterRef.current = selectedCluster;
+    if (applyClusterHighlightFnRef.current) {
+      applyClusterHighlightFnRef.current();
+    }
+  }, [selectedCluster, getNodeVisualColors]);
+
   // Fetch graph topology via fetchReviewGraph
   useEffect(() => {
     let isMounted = true;
@@ -515,6 +558,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         if (isMounted) {
           setData(result);
           setSelectedNode(null);
+          setSelectedCluster(null);
         }
       } catch (err: unknown) {
         if (isMounted) {
@@ -782,11 +826,26 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
     const circleElements = nodeElements
       .append("circle")
       .attr("r", (d) => (selectedNodeRef.current?.id === d.id ? 18 : 14))
-      .attr("fill", (d, i) => getNodeColor(d, i))
-      .attr("fill-opacity", 0.92)
-      .attr("stroke", (d) => (selectedNodeRef.current?.id === d.id ? "#1E293B" : "#FFFFFF"))
+      .attr(
+        "fill",
+        (d) =>
+          getNodeVisualColors(d, selectedClusterRef.current, selectedNodeRef.current?.id === d.id)
+            .fill
+      )
+      .attr(
+        "fill-opacity",
+        (d) =>
+          getNodeVisualColors(d, selectedClusterRef.current, selectedNodeRef.current?.id === d.id)
+            .fillOpacity
+      )
+      .attr(
+        "stroke",
+        (d) =>
+          getNodeVisualColors(d, selectedClusterRef.current, selectedNodeRef.current?.id === d.id)
+            .stroke
+      )
       .attr("stroke-width", (d) => (selectedNodeRef.current?.id === d.id ? 3 : 2))
-      .style("transition", "r 0.15s ease, stroke-width 0.15s ease");
+      .style("transition", "r 0.15s ease, stroke-width 0.15s ease, fill 0.15s ease, stroke 0.15s ease");
 
     const labelElements = nodeElements
       .append("text")
@@ -818,15 +877,34 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
       linkElements.attr("d", (d) => buildEdgePath(d, selId));
     };
 
+    const applyClusterHighlight = () => {
+      const activeCluster = selectedClusterRef.current;
+      const activeNodeId = (hoveredNodeRef.current ?? selectedNodeRef.current)?.id ?? null;
+      circleElements
+        .attr("fill", (d) => getNodeVisualColors(d, activeCluster, d.id === activeNodeId).fill)
+        .attr(
+          "fill-opacity",
+          (d) => getNodeVisualColors(d, activeCluster, d.id === activeNodeId).fillOpacity
+        )
+        .attr(
+          "stroke",
+          (d) => getNodeVisualColors(d, activeCluster, d.id === activeNodeId).stroke
+        );
+    };
+    applyClusterHighlightFnRef.current = applyClusterHighlight;
+
     // Hover & Selection Highlighting Logic (respects active relationship filters)
     const applyHighlight = (targetNode: GraphNode | null) => {
       const filters = activeFiltersRef.current;
+      const activeCluster = selectedClusterRef.current;
 
       if (!targetNode) {
         nodeElements.style("opacity", 1);
         circleElements
           .attr("r", 14)
-          .attr("stroke", "#FFFFFF")
+          .attr("fill", (d) => getNodeVisualColors(d, activeCluster, false).fill)
+          .attr("fill-opacity", (d) => getNodeVisualColors(d, activeCluster, false).fillOpacity)
+          .attr("stroke", (d) => getNodeVisualColors(d, activeCluster, false).stroke)
           .attr("stroke-width", 2);
 
         linkElements
@@ -853,7 +931,12 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
 
       circleElements
         .attr("r", (d) => (d.id === targetNode.id ? 18 : neighborIds.has(d.id) ? 15 : 14))
-        .attr("stroke", (d) => (d.id === targetNode.id ? "#1E293B" : "#FFFFFF"))
+        .attr("fill", (d) => getNodeVisualColors(d, activeCluster, d.id === targetNode.id).fill)
+        .attr(
+          "fill-opacity",
+          (d) => getNodeVisualColors(d, activeCluster, d.id === targetNode.id).fillOpacity
+        )
+        .attr("stroke", (d) => getNodeVisualColors(d, activeCluster, d.id === targetNode.id).stroke)
         .attr("stroke-width", (d) => (d.id === targetNode.id ? 3 : 2));
 
       linkElements
@@ -996,7 +1079,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
       updateLabelsFnRef.current = null;
       applyFiltersFnRef.current = null;
     };
-  }, [data, preparedLinks, getNodeColor, clearSelection, isLinkVisible, instanceId]);
+  }, [data, preparedLinks, getNodeVisualColors, clearSelection, isLinkVisible, instanceId]);
 
   const toggleFilter = (relType: RelationshipType) => {
     setActiveFilters((prev) => ({
@@ -1460,7 +1543,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                 )}
 
                 {/* Thematic Cluster Pill */}
-                {selectedNode.cluster && (
+                {getNodeClusters(selectedNode).length > 0 && (
                   <div className="pt-0.5">
                     <span
                       data-testid="inspector-paper-cluster"
@@ -1472,7 +1555,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                       }}
                       className="inline-block px-2.5 py-1 border text-xs font-semibold"
                     >
-                      Theme: {selectedNode.cluster}
+                      Theme: {getNodeClusters(selectedNode).join(", ")}
                     </span>
                   </div>
                 )}
@@ -1554,7 +1637,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
               }}
               className="relative md:absolute md:bottom-3 md:left-4 w-full md:w-auto md:max-w-2xl flex flex-col gap-1.5 backdrop-blur-xs px-3.5 py-2.5 md:py-2 border-t md:border rounded-none md:rounded-[var(--radius-md)] text-xs z-10"
             >
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
                 {uniqueClusters.length > 0 && (
                   <>
                     <span
@@ -1563,30 +1646,73 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
                     >
                       Thematic Clusters:
                     </span>
-                    {uniqueClusters.map((clusterName, cIdx) => (
-                      <div key={clusterName} className="flex items-center gap-1.5">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
-                          style={{
-                            backgroundColor:
-                              CLUSTER_COLORS[cIdx % CLUSTER_COLORS.length] ?? DEFAULT_COLOR,
-                          }}
-                        />
-                        <span
-                          style={{ color: "var(--text-primary)" }}
-                          className="truncate max-w-[130px] sm:max-w-[170px] font-medium text-xs"
-                          title={clusterName}
+                    {uniqueClusters.map((clusterName) => {
+                      const isClusterSelected = selectedCluster === clusterName;
+                      const clusterColor = getClusterColor(clusterName);
+                      return (
+                        <button
+                          key={clusterName}
+                          type="button"
+                          aria-pressed={isClusterSelected}
+                          data-testid="cluster-legend-item"
+                          data-cluster={clusterName}
+                          onClick={() =>
+                            setSelectedCluster((prev) =>
+                              prev === clusterName ? null : clusterName
+                            )
+                          }
+                          style={
+                            isClusterSelected
+                              ? {
+                                  backgroundColor: `${clusterColor}18`,
+                                  borderColor: clusterColor,
+                                  color: "var(--text-primary)",
+                                }
+                              : {
+                                  borderColor: "transparent",
+                                  color: "var(--text-primary)",
+                                }
+                          }
+                          className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border transition-colors cursor-pointer ${
+                            isClusterSelected
+                              ? "font-semibold shadow-2xs"
+                              : "hover:bg-slate-100/80 font-medium"
+                          }`}
+                          title={
+                            isClusterSelected
+                              ? `Clear "${clusterName}" highlight`
+                              : `Highlight papers in "${clusterName}"`
+                          }
                         >
-                          {clusterName}
-                        </span>
-                      </div>
-                    ))}
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
+                            style={{ backgroundColor: clusterColor }}
+                          />
+                          <span
+                            className="truncate max-w-[130px] sm:max-w-[170px] text-xs"
+                            title={clusterName}
+                          >
+                            {clusterName}
+                          </span>
+                        </button>
+                      );
+                    })}
+                    {selectedCluster && (
+                      <button
+                        type="button"
+                        data-testid="clear-cluster-filter"
+                        onClick={() => setSelectedCluster(null)}
+                        className="px-2 py-0.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-card)] hover:bg-slate-100 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                        title="Clear cluster highlight"
+                      >
+                        Clear
+                      </button>
+                    )}
                   </>
                 )}
                 <div className="flex items-center gap-1.5">
                   <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
-                    style={{ backgroundColor: ISOLATED_NODE_COLOR }}
+                    className="w-2.5 h-2.5 rounded-full shrink-0 border border-[#64748B] bg-transparent"
                   />
                   <span style={{ color: "var(--text-secondary)" }} className="font-medium text-xs">
                     Isolated / Unclassified
