@@ -1,0 +1,4 @@
+﻿pip-audit dependency scan
+Requirements file: backend/requirements.txt
+
+Result: No known vulnerabilities found.

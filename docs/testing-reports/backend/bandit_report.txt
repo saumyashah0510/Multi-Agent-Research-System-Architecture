@@ -1,0 +1,22 @@
+Run started:2026-12-02 14:50:05.075873+00:00
+
+Test results:
+	No issues identified.
+
+Code scanned:
+	Total lines of code: 8593
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 2
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 15
+		Medium: 0
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 4
+		High: 11
+Files skipped (0):
