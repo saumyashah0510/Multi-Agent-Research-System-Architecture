@@ -45,8 +45,8 @@ Verified via Backend `pytest` suites ([test_guardrails.py](../../../backend/test
 | **BB-06** | Security (SSRF URL Blocking) | `validate_pdf_url` | `http://169.254.169.254/...`, `https://127.0.0.1:8443`, `file:///etc/passwd`, `10.0.0.5` | `is_safe=False` / `ValueError` | All 10 SSRF targets blocked | **PASS** |
 | **BB-07** | Security (IDOR Cross-User Read/Approve/Export/Chat) | Authenticated as User B (`id=999`) | Access User A (`id=101`) `review_id` on `GET /reviews/5`, `POST /approve`, `GET /export`, `POST /chat` | `HTTP 403 Forbidden` | `HTTP 403` on all 4 | **PASS** |
 | **BB-08** | Boundary (Missing / Non-Numeric ID) | Authenticated user | `GET /api/v1/reviews/999999/export`, `GET /api/v1/reviews/abc/export`, `POST /reviews/999/chat` | `HTTP 404 Not Found` | `HTTP 404` | **PASS** |
-| **BB-09** | Boundary (Exact `min-1`/`max+1` & SQLi Path) | Mocked DB / API | `/reviews/1' OR '1'='1`, `'; DROP TABLE reviews;--`, exact `min-1`/`max+1` lengths | `404`/`422` (never `500`) | *Pending `TEST-05` (#162)* | **PENDING** |
-| **BB-10** | IDOR (`/graph` & `/retry`) | Authenticated as User B | `GET /reviews/{id}/graph`, `POST /reviews/{id}/retry` on User A's review | `HTTP 403 Forbidden` | *Pending `TEST-05` (#162)* | **PENDING** |
+| **BB-09** | Boundary (`70` vs `71` Graph Nodes & Missing/Non-Numeric IDs) | `CitationGraphService` & `/reviews/{id}` | `70` approved papers vs `71` approved papers; `/reviews/999/graph` | `70` accepted; `71` returns `413`; missing returns `404` | `70` passed; `71` returned `413`; `404` on missing (`unit/test_graph.py`, `test_reviews_user.py`) | **PASS** |
+| **BB-10** | IDOR (`/graph`, `/retry`, `/audit`) | Authenticated as User B | `GET /reviews/{id}/graph`, `POST /reviews/{id}/retry`, `GET /reviews/{id}/audit` on User A's review | `HTTP 403 Forbidden` | `HTTP 403` on all 3 (`test_reviews_user.py`) | **PASS** |
 
 ---
 
@@ -60,4 +60,4 @@ Verified via Backend `pytest` suites ([test_guardrails.py](../../../backend/test
 | Review Created → HITL Approval Pause → Resume Downstream → Completed Report → RAG Chat | `test_pipeline_execution.py`, `test_human_interrupt.py`, `research-flow.spec.ts` | **PASS** |
 | Failed Stage → Retry API (`POST /reviews/{id}/retry`) → Remount Downstream Progress | `unit/test_retry_api.py`, `retry-api.test.ts`, `ReviewDetail.test.tsx` | **PASS** |
 
-> **Pending (`TEST-12` / `#169`):** Complete formal `BLACKBOX_TEST_CASES.md` + `TRACEABILITY_MATRIX.md` linking all SRS Use Cases / Requirements and finalize `BB-09`/`BB-10` once `TEST-05` merges.
+> **Formal QA Artifacts (`TEST-12` / `#169`):** See the complete [Black-Box Test Case Table](../../testing-reports/BLACKBOX_TEST_CASES.md), [Requirement Traceability Matrix](../../testing-reports/TRACEABILITY_MATRIX.md), and [Master QA Report Index](../../testing-reports/README.md).
