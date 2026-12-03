@@ -83,7 +83,8 @@ async def test_build_graph_matches_cluster_titles_and_creates_pairwise_edges():
         "Other",
         None,
     ]
-    assert graph.nodes[1].clusters == ["Graph Learning", "Other"]
+    assert graph.nodes[1].clusters == ["Graph Learning"]
+    assert graph.nodes[2].clusters == ["Other"]
     assert graph.nodes[3].clusters is None
     assert graph.nodes[1].url == "https://arxiv.org/abs/1234.5678"
     assert graph.nodes[2].url == "https://example.test/paper-c"
@@ -294,6 +295,7 @@ async def test_papers_sharing_multiple_clusters_get_one_thematic_edge_and_stable
     assert len(thematic_edges) == 1
     assert thematic_edges[0].weight == 0.85
     assert [node.cluster for node in graph.nodes] == ["Alpha", "Alpha"]
+    assert [node.clusters for node in graph.nodes] == [["Alpha", "Zeta"], ["Alpha", "Zeta"]]
     assert all(edge.source != edge.target for edge in graph.links)
     assert len({(edge.source, edge.target, edge.type) for edge in graph.links}) == len(graph.links)
 
