@@ -267,12 +267,19 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     const circles = container.querySelectorAll(".node-item circle");
     expect(circles.length).toBe(3);
 
-    // Default state (no cluster selected): all nodes are neutral hollow
-    circles.forEach((circle) => {
-      expect(circle.getAttribute("fill")).toBe("transparent");
-    });
+    // Default state (no cluster selected): nodes display their primary cluster fill
+    expect(circles[0]?.getAttribute("fill")).toBe("#3B82F6");
+    expect(circles[1]?.getAttribute("fill")).toBe("#3B82F6");
+    expect(circles[2]?.getAttribute("fill")).toBe("#10B981");
 
     // Select first cluster from legend: only its member papers receive its cluster color
+    // Default multi-cluster paper: primary fill + segmented outer ring for all remaining clusters
+    const ringPaths = container.querySelectorAll(".node-item")[0]?.querySelectorAll(".multi-cluster-ring path");
+    expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
+    expect(ringPaths?.length).toBe(2);
+    expect(ringPaths?.[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[1]);
+    expect(ringPaths?.[1]?.getAttribute("fill")).toBe(CLUSTER_COLORS[2]);
+
     const legend = screen.getByTestId("graph-legend");
     const transformersBtn = within(legend)
       .getAllByTestId("cluster-legend-item")
@@ -291,7 +298,11 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
       nodes: [
         {
           ...mockGraphData.nodes[0]!,
-          clusters: ["Transformers & Self-Attention", "Convolutional Networks"],
+          clusters: [
+            "Transformers & Self-Attention",
+            "Convolutional Networks",
+            "Graph Neural Networks",
+          ],
         },
         mockGraphData.nodes[1]!,
         mockGraphData.nodes[2]!,
@@ -305,6 +316,13 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     const circles = Array.from(container.querySelectorAll(".node-item circle"));
     expect(circles.length).toBe(3);
     const initialFirstCircle = circles[0];
+
+    // Default multi-cluster paper: primary fill + segmented outer ring for all remaining clusters
+    const ringPaths = container.querySelectorAll(".node-item")[0]?.querySelectorAll(".multi-cluster-ring path");
+    expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
+    expect(ringPaths?.length).toBe(2);
+    expect(ringPaths?.[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[1]);
+    expect(ringPaths?.[1]?.getAttribute("fill")).toBe(CLUSTER_COLORS[2]);
 
     const legend = screen.getByTestId("graph-legend");
     const clusterButtons = within(legend).getAllByTestId("cluster-legend-item");
@@ -336,23 +354,29 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
       "Attention Is All You Need"
     );
     expect(within(inspector).getByTestId("inspector-paper-cluster").textContent).toContain(
-      "Transformers & Self-Attention, Convolutional Networks"
+      "Transformers & Self-Attention, Convolutional Networks, Graph Neural Networks"
     );
     expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[1]);
 
-    // Clicking the active cluster again clears selection back to neutral hollow
+    // Clicking the active cluster again clears selection back to default primary cluster fills
     fireEvent.click(cnnBtn);
-    circles.forEach((circle) => {
-      expect(circle.getAttribute("fill")).toBe("transparent");
-    });
+    expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
+    expect(
+      container.querySelectorAll(".node-item")[0]?.querySelectorAll(".multi-cluster-ring path").length
+    ).toBe(2);
+    expect(circles[1]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
+    expect(circles[2]?.getAttribute("fill")).toBe(CLUSTER_COLORS[1]);
 
-    // Selecting again and using the Clear button also resets to neutral
+    // Selecting again and using the Clear button also resets to default primary cluster fills
     fireEvent.click(transformersBtn);
     expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
     fireEvent.click(screen.getByTestId("clear-cluster-filter"));
-    circles.forEach((circle) => {
-      expect(circle.getAttribute("fill")).toBe("transparent");
-    });
+    expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
+    expect(
+      container.querySelectorAll(".node-item")[0]?.querySelectorAll(".multi-cluster-ring path").length
+    ).toBe(2);
+    expect(circles[1]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
+    expect(circles[2]?.getAttribute("fill")).toBe(CLUSTER_COLORS[1]);
   });
 
   it("hides all node title labels by default and displays only the selected node's title on click", async () => {
@@ -456,8 +480,9 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     const { container } = render(<CitationKnowledgeGraph reviewId="42" />);
     await flush();
 
-    // Direct citation unavailable notice when API provides no direct_citation links
-    expect(screen.getByTestId("direct-citations-unavailable")).toBeTruthy();
+    // Direct citation filter/unavailable notice should not render when API provides no direct_citation links
+    expect(screen.queryByTestId("direct-citations-unavailable")).toBeNull();
+    expect(screen.queryByTestId("filter-direct_citation")).toBeNull();
 
     const coauthToggle = screen.getByTestId("filter-co_authorship");
     const themeToggle = screen.getByTestId("filter-thematic_similarity");

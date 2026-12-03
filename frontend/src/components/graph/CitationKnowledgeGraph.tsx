@@ -400,26 +400,40 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
       node: GraphNode,
       activeCluster: string | null,
       isActiveNode: boolean
-    ): { fill: string; fillOpacity: number; stroke: string } => {
+    ): { fill: string; fillOpacity: number; stroke: string; strokeWidth: number } => {
+      const nodeClusters = getNodeClusters(node);
       if (!activeCluster) {
+        if (nodeClusters.length === 0) {
+          return {
+            fill: "transparent",
+            fillOpacity: 1,
+            stroke: isActiveNode ? "#1E293B" : "#94A3B8",
+            strokeWidth: isActiveNode ? 3 : 2,
+          };
+        }
+        const primaryColor = getClusterColor(nodeClusters[0]!);
+        const hasMultiClusters = nodeClusters.length > 1;
         return {
-          fill: "transparent",
-          fillOpacity: 1,
-          stroke: isActiveNode ? "#1E293B" : "#64748B",
+          fill: primaryColor,
+          fillOpacity: 0.92,
+          stroke: isActiveNode ? "#1E293B" : "#FFFFFF",
+          strokeWidth: isActiveNode ? 2.5 : hasMultiClusters ? 1.5 : 2,
         };
       }
-      const isMember = getNodeClusters(node).includes(activeCluster);
+      const isMember = nodeClusters.includes(activeCluster);
       if (isMember) {
         return {
           fill: getClusterColor(activeCluster),
           fillOpacity: 0.92,
           stroke: isActiveNode ? "#1E293B" : "#FFFFFF",
+          strokeWidth: isActiveNode ? 3 : 2,
         };
       }
       return {
         fill: "transparent",
         fillOpacity: 1,
         stroke: isActiveNode ? "#1E293B" : "#94A3B8",
+        strokeWidth: isActiveNode ? 3 : 2,
       };
     },
     [getClusterColor]
@@ -844,8 +858,57 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
           getNodeVisualColors(d, selectedClusterRef.current, selectedNodeRef.current?.id === d.id)
             .stroke
       )
-      .attr("stroke-width", (d) => (selectedNodeRef.current?.id === d.id ? 3 : 2))
+      .attr(
+        "stroke-width",
+        (d) =>
+          getNodeVisualColors(d, selectedClusterRef.current, selectedNodeRef.current?.id === d.id)
+            .strokeWidth
+      )
       .style("transition", "r 0.15s ease, stroke-width 0.15s ease, fill 0.15s ease, stroke 0.15s ease");
+
+    const ringGroups = nodeElements
+      .append("g")
+      .attr("class", "multi-cluster-ring pointer-events-none")
+      .attr("data-testid", "multi-cluster-ring");
+
+    const buildRingArcs = (
+      ringSelection: d3.Selection<SVGGElement, GraphNode, SVGGElement, unknown>,
+      activeCluster: string | null,
+      activeNodeId: string | null
+    ) => {
+      ringSelection.each(function (d) {
+        const g = d3.select(this);
+        g.selectAll("*").remove();
+        if (activeCluster) {
+          g.style("display", "none");
+          return;
+        }
+        const extraClusters = getNodeClusters(d).slice(1);
+        if (extraClusters.length === 0) {
+          g.style("display", "none");
+          return;
+        }
+        g.style("display", "inline");
+        const baseR = d.id === activeNodeId ? 18 : 14;
+        const step = (2 * Math.PI) / extraClusters.length;
+        const arcGen = d3
+          .arc<number>()
+          .innerRadius(baseR + 0.5)
+          .outerRadius(baseR + 4)
+          .startAngle((idx) => idx * step)
+          .endAngle((idx) => (idx + 1) * step);
+
+        extraClusters.forEach((clusterName, idx) => {
+          g.append("path")
+            .attr("d", arcGen(idx) ?? "")
+            .attr("fill", getClusterColor(clusterName))
+            .attr("stroke", "#FFFFFF")
+            .attr("stroke-width", extraClusters.length > 1 ? 1 : 0);
+        });
+      });
+    };
+
+    buildRingArcs(ringGroups, selectedClusterRef.current, selectedNodeRef.current?.id ?? null);
 
     const labelElements = nodeElements
       .append("text")
@@ -889,7 +952,12 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
         .attr(
           "stroke",
           (d) => getNodeVisualColors(d, activeCluster, d.id === activeNodeId).stroke
+        )
+        .attr(
+          "stroke-width",
+          (d) => getNodeVisualColors(d, activeCluster, d.id === activeNodeId).strokeWidth
         );
+      buildRingArcs(ringGroups, activeCluster, activeNodeId);
     };
     applyClusterHighlightFnRef.current = applyClusterHighlight;
 
@@ -905,7 +973,8 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
           .attr("fill", (d) => getNodeVisualColors(d, activeCluster, false).fill)
           .attr("fill-opacity", (d) => getNodeVisualColors(d, activeCluster, false).fillOpacity)
           .attr("stroke", (d) => getNodeVisualColors(d, activeCluster, false).stroke)
-          .attr("stroke-width", 2);
+          .attr("stroke-width", (d) => getNodeVisualColors(d, activeCluster, false).strokeWidth);
+        buildRingArcs(ringGroups, activeCluster, null);
 
         linkElements
           .attr("stroke", (d) => getEdgeStyle(d.normalizedType, d.weight).stroke)
@@ -937,7 +1006,11 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
           (d) => getNodeVisualColors(d, activeCluster, d.id === targetNode.id).fillOpacity
         )
         .attr("stroke", (d) => getNodeVisualColors(d, activeCluster, d.id === targetNode.id).stroke)
-        .attr("stroke-width", (d) => (d.id === targetNode.id ? 3 : 2));
+        .attr(
+          "stroke-width",
+          (d) => getNodeVisualColors(d, activeCluster, d.id === targetNode.id).strokeWidth
+        );
+      buildRingArcs(ringGroups, activeCluster, targetNode.id);
 
       linkElements
         .attr("stroke", (l) =>
@@ -1266,7 +1339,7 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
             Relationships:
           </span>
 
-          {hasDirectCitations ? (
+          {hasDirectCitations && (
             <button
               type="button"
               data-testid="filter-direct_citation"
@@ -1299,20 +1372,6 @@ export const CitationKnowledgeGraph: React.FC<CitationKnowledgeGraphProps> = ({
               </svg>
               <span>Direct Citations ({relationshipCounts.direct_citation})</span>
             </button>
-          ) : (
-            <span
-              data-testid="direct-citations-unavailable"
-              style={{
-                borderRadius: "var(--radius-pill)",
-                backgroundColor: "var(--surface-card)",
-                borderColor: "var(--border-default)",
-                color: "var(--text-secondary)",
-              }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 border text-[11px] font-medium"
-              title="The backend graph endpoint did not return verified direct_citation edges for this review."
-            >
-              Direct Citations: Unavailable from API
-            </span>
           )}
 
           <button
