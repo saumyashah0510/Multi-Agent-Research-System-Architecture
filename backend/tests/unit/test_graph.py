@@ -83,6 +83,8 @@ async def test_build_graph_matches_cluster_titles_and_creates_pairwise_edges():
         "Other",
         None,
     ]
+    assert graph.nodes[1].clusters == ["Graph Learning", "Other"]
+    assert graph.nodes[3].clusters is None
     assert graph.nodes[1].url == "https://arxiv.org/abs/1234.5678"
     assert graph.nodes[2].url == "https://example.test/paper-c"
     assert {(edge.source, edge.target, edge.type, edge.weight) for edge in graph.links} == {
