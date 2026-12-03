@@ -32,7 +32,6 @@ MANIFEST
 .coverage
 .coverage.*
 htmlcov/
-docs/testing-reports/
 playwright-report/
 test-results/
 frontend/coverage/

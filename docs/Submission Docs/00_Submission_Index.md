@@ -21,9 +21,13 @@
 | **02** | [Sprint Details (Sprints 1, 2 & 3)](02_Sprint_Details.md) | Sprint-by-sprint deliverables with dedicated **Sequence Diagram** and **Class Diagram** for each of Sprints 1, 2, and 3 |
 | **03** | [System Design (Combined Architecture)](03_System_Design.md) | Combined multi-tier architecture, REST & WebSocket API catalog, Neon ER diagram, AWS S3 layout, caching/rate-limiting/checkpointing/fallback mechanisms, Docker/Terraform/CI-CD |
 | **04** | [Object Design](04_Object_Design.md) | ORM models, `AgentState`, `LazyPostgresSaver`, backend service/core classes, Pydantic DTOs, frontend context/hooks/components, and design patterns |
-| **05** | [Design Document (UML Diagrams)](05_Design_Diagrams.md) | Combined Class Diagram, End-to-End Sequence Diagram, Activity Diagram, and `ReviewStatus` State Machine Diagram |
-| **06** | [Unimplemented Requirements & Future Scope](06_Unimplemented_Requirements.md) | Scope not implemented in this release (5-style/BibTeX citation export, side-by-side PDF citation highlighter, top-level query expansion caching) |
-| **07** | [Testing & Quality Assurance Reports](Testing/README.md) | Unit & White-Box (`pytest`, `Vitest`), System (Black-Box & Acceptance), GUI (`Playwright` + `Axe`), Mutation (`StrykerJS`), and Non-Functional (`Lighthouse`, `Locust`, `OWASP ZAP`, `Bandit`) |
+| **05** | [Unit Testing, White-Box Testing & Code Coverage](05_Unit_and_Whitebox_Testing.md) | Backend (`Pytest` + `pytest-cov`) and Frontend (`Vitest` + V8) unit, white-box, and code coverage reports |
+| **06** | [System Testing (Black-Box & Acceptance)](06_System_Testing.md) | Playwright E2E acceptance journeys (`11/11`) and backend black-box equivalence, boundary, IDOR, SSRF & prompt-injection cases |
+| **07** | [GUI Testing (Responsive & Accessibility)](07_GUI_Testing.md) | Playwright cross-viewport layout (`41/41` passed, `18` screenshots) and `@axe-core/playwright` WCAG 2.2 AA scans (`0` violations) |
+| **08** | [Mutation Testing](08_Mutation_Testing.md) | Frontend `StrykerJS` (`67.76%` total / `70.39%` covered) and Backend `Cosmic Ray` (`98/98` jobs, `71.43%` killed) mutation reports |
+| **09** | [Non-Functional Testing (Load, Performance & Security)](09_Non_Functional_Testing.md) | `Locust` load testing (`726` reqs, `0%` fail), `Google Lighthouse` performance (`88` Perf, `100` A11y), `OWASP ZAP`, `Bandit` SAST, `pip-audit` & `npm audit` |
+| **10** | [Design Document (UML Diagrams)](10_Design_Diagrams.md) | Combined Class Diagram, End-to-End Sequence Diagram, Activity Diagram, and `ReviewStatus` State Machine Diagram |
+| **11** | [Unimplemented Requirements & Future Scope](11_Unimplemented_Requirements.md) | Scope not implemented in this release (`UNIMP-01`–`UNIMP-03`: 5-style/BibTeX citation formatter, inline PDF citation highlighter, top-level query expansion caching) |
 
 ---
 
