@@ -15,6 +15,9 @@ class GraphNode(BaseModel):
     authors: Optional[List[str]] = Field(default=None, description="List of paper authors")
     relevance_score: Optional[float] = Field(None, description="Relevance score (0.0 to 1.0)")
     cluster: Optional[str] = Field(None, description="Thematic cluster name or group identifier")
+    clusters: Optional[List[str]] = Field(
+        default=None, description="All thematic cluster names the paper belongs to"
+    )
     url: Optional[str] = Field(None, description="Direct URL to ArXiv, PubMed, or PDF")
     citation_count: Optional[int] = Field(None, description="Reported or estimated citation count")
 

@@ -161,10 +161,14 @@ class CitationGraphService:
             authors = _as_authors(paper.authors)
             node_id = f"paper_{paper.id}"
             memberships = paper_clusters.get(paper.id, set())
-            primary_cluster = min(
-                memberships,
-                key=lambda cluster_id: (themes_by_cluster[cluster_id], cluster_id),
-                default=None,
+            ordered_clusters = list(
+                dict.fromkeys(
+                    themes_by_cluster[cluster_id]
+                    for cluster_id in sorted(
+                        memberships,
+                        key=lambda cluster_id: (themes_by_cluster[cluster_id], cluster_id),
+                    )
+                )
             )
             nodes.append(
                 GraphNode(
@@ -174,11 +178,8 @@ class CitationGraphService:
                     year=paper.published_year,
                     authors=authors or None,
                     relevance_score=paper.relevance_score,
-                    cluster=(
-                        themes_by_cluster.get(primary_cluster)
-                        if primary_cluster is not None
-                        else None
-                    ),
+                    cluster=ordered_clusters[0] if ordered_clusters else None,
+                    clusters=ordered_clusters or None,
                     url=paper.pdf_url
                     or (f"https://arxiv.org/abs/{paper.arxiv_id}" if paper.arxiv_id else None),
                 )
