@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🔬 Multi-Agent Academic Research Assistant
+# 🔬 Multi-Agent Academic Research Assistant (Scholaris)
 
 **Autonomous Human-in-the-Loop AI Pipeline for Deep Literature Reviews**
 
@@ -16,13 +16,13 @@
 ![React](https://img.shields.io/badge/REACT-19.1%2B-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/VITE-6.3%2B-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/DOCKER_COMPOSE-V2-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GITHUB_ACTIONS-CD_PIPELINE-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GITHUB_ACTIONS-CI%2FCD-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)
 
 </div>
 
 ---
 
-An autonomous, human-in-the-loop multi-agent AI pipeline designed to automate deep academic literature reviews using LangGraph, FastAPI, PostgreSQL + `pgvector`, Redis, and React.
+An autonomous, human-in-the-loop multi-agent AI system designed to automate deep academic literature reviews using **LangGraph**, **FastAPI**, **PostgreSQL + `pgvector`**, **Redis**, **AWS S3**, and **React**.
 
 ## 📌 Table of Contents
 1. [Project Overview](#1-project-overview)
@@ -32,16 +32,15 @@ An autonomous, human-in-the-loop multi-agent AI pipeline designed to automate de
 5. [Port Mapping](#5-port-mapping)
 6. [Environment Setup](#6-environment-setup)
 7. [System Features](#7-system-features)
-8. [Role Documentation](#8-role-documentation)
+8. [Role Documentation & Submission Reports](#8-role-documentation--submission-reports)
 9. [Architecture Diagrams](#9-architecture-diagrams)
 10. [Repository Structure](#10-repository-structure)
-11. [Open Questions & Code Mismatches](#11-open-questions--code-mismatches)
 
 ---
 
 ## 1. Project Overview
 
-This project automates multi-source academic paper discovery, relevance screening, full-text PDF parsing, vector RAG retrieval, anti-hallucination citation verification, and structured report synthesis.
+**Scholaris** automates end-to-end academic literature reviews through a 9-agent LangGraph pipeline with persistent PostgreSQL checkpointing, real-time WebSocket progress streaming, human-in-the-loop paper approval, full-text PDF parsing with S3 caching, `pgvector` RAG chat, anti-hallucination citation verification, interactive D3.js citation knowledge graphs, and formatted PDF/Markdown report exports.
 
 ---
 
@@ -49,29 +48,28 @@ This project automates multi-source academic paper discovery, relevance screenin
 
 | Service | Local | Live (AWS Elastic IP: 13.207.232.123) | Notes |
 | :--- | :--- | :--- | :--- |
-| **Web App Frontend** | [http://localhost:3000](http://localhost:3000) | [http://13.207.232.123:3000](http://13.207.232.123:3000) | React / Vite Single Page Application |
-| **Backend API Base** | [http://localhost:8000/api/v1](http://localhost:8000/api/v1) | [http://13.207.232.123:8000/api/v1](http://13.207.232.123:8000/api/v1) | FastAPI base entry endpoint |
+| **Web App Frontend** | [http://localhost:3000](http://localhost:3000) | [http://13.207.232.123:3000](http://13.207.232.123:3000) | React / Vite Single Page Application ||
 | **Swagger Interactive Docs** | [http://localhost:8000/docs](http://localhost:8000/docs) | [http://13.207.232.123:8000/docs](http://13.207.232.123:8000/docs) | OpenAPI interactive documentation |
 | **Health Check API** | [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health) | [http://13.207.232.123:8000/api/v1/health](http://13.207.232.123:8000/api/v1/health) | Database and Redis connectivity check |
-| **WebSocket Event Stream** | `ws://localhost:8000/api/v1/reviews/{id}/ws` | `ws://13.207.232.123:8000/api/v1/reviews/{id}/ws` | Real-time Redis Pub/Sub event broadcast |
+| **WebSocket Event Stream** | `ws://localhost:8000/api/v1/ws/reviews/{id}` | `ws://13.207.232.123:8000/api/v1/ws/reviews/{id}` | Real-time Redis Pub/Sub event broadcast |
 
 ---
 
 ## 3. Tech Stack
 
-| Layer | Technology | Version / Specification |
+| Layer | Technology | Specification |
 | :--- | :--- | :--- |
-| **AI Orchestration** | LangGraph | `>=0.2.0` |
-| **LLM Engine** | Google Gemini | `gemini-3.1-flash-lite` |
-| **Relevance Classifier** | Scikit-Learn (TF-IDF) | `>=1.4.0` |
+| **AI Orchestration** | LangGraph (`AsyncPostgresSaver`) | `>=0.2.0` — 9-agent stateful workflow with HITL interrupts & checkpointing |
+| **LLM Engines** | Google Gemini + Groq Cloud | `gemini-3.1-flash-lite` primary with multi-model Gemini & Groq fallback cascade |
+| **Relevance Classifier** | Scikit-Learn (TF-IDF) | `>=1.4.0` — deterministic relevance scoring fallback |
 | **Backend Framework** | FastAPI / Uvicorn | `>=0.110.0` / `>=0.28.0` |
-| **Database ORM** | SQLAlchemy / AsyncPG | `>=2.0.0` / `>=0.29.0` |
-| **Vector Database** | PostgreSQL + pgvector | `pgvector >=0.2.5` |
-| **Cache & Event Pub/Sub**| Redis | `>=5.0.0` |
-| **PDF Parser** | PyPDF / DefusedXML | `>=5.0.0` / `>=0.7.1` |
-| **Frontend UI** | React / Vite | `^19.1.0` / `^6.3.5` |
-| **Containerization** | Docker / Docker Compose | Multi-stage `python:3.11-slim` and `nginx:alpine` |
-| **Cloud Infrastructure** | AWS EC2 / S3 / Terraform | Elastic IP `13.207.232.123` |
+| **Database & Vector Store** | Neon PostgreSQL + `pgvector` | SQLAlchemy `>=2.0.0`, AsyncPG `>=0.29.0`, `384D` vector embeddings |
+| **Cache, Pub/Sub & Rate Limit** | Upstash Redis | `>=5.0.0` — query caching, WebSocket event bus, Lua sliding-window rate limiting |
+| **PDF Parsing & Export** | PyPDF / DefusedXML / ReportLab | Full-text section extraction & formatted PDF report generation |
+| **Authentication** | JWT + OAuth 2.0 | `bcrypt` password hashing, Google & GitHub OAuth 2.0 |
+| **Frontend UI & Visualization** | React / Vite / Tailwind / D3.js | React `^19.1.0`, Vite `^6.3.5`, KaTeX Markdown, interactive D3.js citation graph |
+| **Cloud & DevOps** | AWS EC2, S3, Terraform, Docker, GitHub Actions | Elastic IP `13.207.232.123`, S3 PDF/report storage, automated CI/CD |
+| **Quality Assurance** | Pytest, Vitest, Playwright, StrykerJS, Cosmic Ray, Locust, Bandit, OWASP ZAP | Unit, white-box, acceptance, GUI/WCAG 2.2 AA, mutation, load & security testing |
 
 ---
 
@@ -141,7 +139,7 @@ docker compose down
 | :--- | :--- | :--- | :--- |
 | **Frontend Web App** | `3000` | [http://localhost:3000](http://localhost:3000) | `3000:3000` |
 | **FastAPI Backend** | `8000` | [http://localhost:8000](http://localhost:8000) | `8000:8000` |
-| **PostgreSQL Database**| `5432` | Remote Neon DB (`DATABASE_URL`) | External Pooler |
+| **PostgreSQL Database** | `5432` | Remote Neon DB (`DATABASE_URL`) | External Pooler |
 | **Redis Cache** | `6379` | Upstash Redis (`REDIS_URL`) | External TLS Endpoint |
 
 ---
@@ -156,17 +154,29 @@ PROJECT_NAME="Multi-Agent Academic Research Assistant"
 API_V1_STR="/api/v1"
 ENVIRONMENT="development"
 
-# Neon PostgreSQL Database Connection URL
+# Neon PostgreSQL & Upstash Redis
 DATABASE_URL="postgresql://neondb_owner:pass@ep-cool-db.aws.neon.tech/neondb?sslmode=require"
-
-# Upstash Redis Cache URL
 REDIS_URL="rediss://default:pass@cool-redis.upstash.io:6379"
 
-# LLM API Key (Google Gemini)
+# LLM API Keys (Google Gemini primary + Groq fallback)
 GEMINI_API_KEY="AIzaSy..."
+GROQ_API_KEY="gsk_..."
 
-# Frontend API URL (Vite environment variable)
+# AWS S3 PDF & Export Storage
+AWS_REGION="ap-south-1"
+AWS_S3_BUCKET="your-s3-bucket-name"
+
+# JWT & OAuth 2.0 (Google / GitHub)
+JWT_SECRET_KEY="your-jwt-secret"
+GOOGLE_CLIENT_ID="..."
+GOOGLE_CLIENT_SECRET="..."
+GITHUB_CLIENT_ID="..."
+GITHUB_CLIENT_SECRET="..."
+
+# Frontend Environment Variables (Vite)
 VITE_API_URL="http://localhost:8000/api/v1"
+VITE_GOOGLE_CLIENT_ID="..."
+VITE_GITHUB_CLIENT_ID="..."
 ```
 
 ---
@@ -175,28 +185,30 @@ VITE_API_URL="http://localhost:8000/api/v1"
 
 | Feature | Short Description | Document Link |
 | :--- | :--- | :--- |
-| **Query Expansion & Classification** | Deconstructs queries into sub-topics and routes to target academic domains. | [AI Architecture](docs/ai.md) |
-| **Multi-Source Discovery** | Fetches papers from ArXiv, PubMed, OpenAlex, Crossref, bioRxiv/medRxiv with deduplication. | [AI Architecture](docs/ai.md) |
-| **Relevance Screening** | Grades paper abstracts with Gemini LLM ($\ge 0.6$ score) and TF-IDF fallback. | [AI Architecture](docs/ai.md) |
-| **Human-in-the-Loop Interrupt** | Interactive paper approval grid allowing user paper selection and query expansion loops. | [Frontend Docs](docs/frontend.md) |
-| **Full-Text PDF Extraction** | Downloads open-access PDFs to S3 and parses structured sections (*Methods, Results, Limitations*). | [Backend Docs](docs/backend.md) |
-| **`pgvector` RAG Storage** | Chunks text into passages and stores vector embeddings for semantic retrieval. | [Backend Docs](docs/backend.md) |
-| **Methodology & Gap Analysis** | Extracts comparative experimental matrices and identifies unresolved research opportunities. | [AI Architecture](docs/ai.md) |
-| **Citation Verification** | Cross-checks references against real DOIs/PMIDs to prevent LLM hallucinations. | [AI Architecture](docs/ai.md) |
-| **5-Style Citation Export** | Formats citations in 5 standard styles: **APA, IEEE, MLA, Harvard, Chicago**. | [Frontend Docs](docs/frontend.md) |
-| **User Authentication** | User session management linking research reviews to `user_id` foreign keys. | [Backend Docs](docs/backend.md) |
-| **Structured Review Synthesis** | Generates structured JSON reports with executive summary, thematic clusters, matrix, and gaps. | [AI Architecture](docs/ai.md) |
+| **Query Expansion & Classification** | Deconstructs queries into sub-topics and routes to target academic domains (Agent 1). | [AI Architecture](docs/ai.md) |
+| **Multi-Source Discovery** | Fetches papers from ArXiv, PubMed, OpenAlex, Crossref, and bioRxiv/medRxiv with deduplication and OpenAlex fallback (Agent 2). | [AI Architecture](docs/ai.md) |
+| **Relevance Screening** | Grades paper abstracts with Gemini/Groq LLM scoring and TF-IDF fallback (Agent 3). | [AI Architecture](docs/ai.md) |
+| **Human-in-the-Loop Interrupt** | Interactive paper approval grid with checkpoint pause/resume and query refinement (Agent 4). | [Frontend Docs](docs/frontend.md) |
+| **Full-Text PDF Extraction & S3 Cache** | Downloads open-access PDFs to AWS S3 and extracts structured sections (*Methods, Results, Limitations*) (Agent 5). | [Backend Docs](docs/backend.md) |
+| **`pgvector` RAG Storage & Chat** | Chunks papers into `384D` vector embeddings for semantic retrieval and multi-turn grounded RAG chat with Markdown/KaTeX rendering (Agent 6). | [Backend Docs](docs/backend.md) |
+| **Methodology & Gap Analysis** | Extracts comparative experimental matrices and identifies unresolved research opportunities (Agent 7). | [AI Architecture](docs/ai.md) |
+| **Citation Verification** | Cross-checks references against real DOIs/PMIDs to eliminate LLM hallucinations (Agent 8). | [AI Architecture](docs/ai.md) |
+| **Structured Synthesis & PDF Export** | Generates structured JSON reports, ReportLab S3-cached PDF exports, and Markdown downloads (Agent 9). | [AI Architecture](docs/ai.md) |
+| **Interactive Citation Knowledge Graph** | D3.js force-directed graph visualizing `thematic_similarity` and `co_authorship` links with cluster highlighting. | [Frontend Docs](docs/frontend.md) |
+| **Checkpointing, Retry & Audit Trail** | `LazyPostgresSaver` state persistence, one-click mid-pipeline retry (`POST /reviews/{id}/retry`), and bounded agent audit timeline (`GET /reviews/{id}/audit`). | [Backend Docs](docs/backend.md) |
+| **Auth, OAuth & Security Guardrails** | Email/password JWT + Google/GitHub OAuth 2.0, prompt-injection/XSS & SSRF guardrails, Redis sliding-window rate limiting, and user-scoped IDOR protection. | [Backend Docs](docs/backend.md) |
 
 ---
 
-## 8. Role Documentation
+## 8. Role Documentation & Submission Reports
 
-| Role | Link | Scope |
+| Document / Area | Link | Scope |
 | :--- | :--- | :--- |
-| **Frontend Engineer** | [Frontend Docs](docs/frontend.md) | React/Vite UI, Research Input, Approval Grid, Checkpoint Cards, 5 Citation Styles |
-| **Backend Engineer** | [Backend Docs](docs/backend.md) | FastAPI routes, PostgreSQL models, Redis caching, PDF service, vector store |
-| **AI / LangGraph Engineer** | [AI Docs](docs/ai.md) | AgentState schema, 9-agent nodes, Gemini structured output, graph orchestrator |
-| **DevOps / Cloud Engineer** | [DevOps Docs](docs/devops.md) | AWS EC2, Elastic IP, Terraform, S3 storage, Docker Compose, GitHub Actions |
+| **Frontend Engineer Docs** | [Frontend Docs](docs/frontend.md) | React/Vite UI, Research Input, Approval Grid, RAG Chat, D3 Graph, Report Export |
+| **Backend Engineer Docs** | [Backend Docs](docs/backend.md) | FastAPI routes, PostgreSQL models, Redis caching/rate-limiting, PDF & vector services |
+| **AI / LangGraph Engineer Docs** | [AI Docs](docs/ai.md) | `AgentState` schema, 9-agent nodes, Gemini/Groq structured output, graph orchestrator |
+| **DevOps / Cloud Engineer Docs** | [DevOps Docs](docs/devops.md) | AWS EC2, Elastic IP, Terraform, S3 storage, Docker Compose, GitHub Actions CI/CD |
+| **Submission & Testing Reports** | [Testing Reports](docs/Submission%20Docs/testing-reports/) | Unit, white-box, system/acceptance, GUI/WCAG, mutation, load & security reports |
 
 ---
 
@@ -213,48 +225,39 @@ VITE_API_URL="http://localhost:8000/api/v1"
 
 ## 10. Repository Structure
 
-```
+```text
 .
 ├── .github/
-│   └── workflows/          # GitHub Actions CD deployment pipeline (deploy.yml)
+│   └── workflows/          # GitHub Actions CI & CD pipelines (ci.yml, deploy.yml)
 ├── backend/
 │   ├── app/
-│   │   ├── agents/         # LangGraph AgentState, orchestrator, and node functions
-│   │   ├── api/            # FastAPI route endpoints (health, reviews)
-│   │   ├── core/           # Configuration settings and environment variables
+│   │   ├── agents/         # LangGraph AgentState, orchestrator, checkpointer, and 9 agent nodes
+│   │   ├── api/            # FastAPI v1 route endpoints (auth, health, papers, reviews, ws)
+│   │   ├── core/           # Configuration, security/JWT, rate limiter, guardrails
 │   │   ├── db/             # SQLAlchemy async engine, session, and base definitions
 │   │   ├── models/         # ORM models (LiteratureReview, Paper, PaperChunk, User, Log)
 │   │   ├── schemas/        # Pydantic data validation schemas
-│   │   └── services/       # External search, PDF parser, Redis, and vector services
-│   ├── tests/              # Pytest backend test suite
+│   │   └── services/       # Search, PDF parser, Redis, S3 export, audit, graph, vector & chat services
+│   ├── tests/              # Pytest unit and integration test suites
 │   ├── Dockerfile          # Backend container definition (python:3.11-slim)
 │   └── requirements.txt    # Python dependencies manifest
 ├── docs/
 │   ├── assets/             # Architecture images and diagrams
 │   ├── diagrams/           # Activity, Class, Sequence, and State diagram guides
-│   ├── planning/           # Sprint 2 & 3 master implementation plan
+│   ├── Submission Docs/    # Final submission docs (00-11), Presentation, UI design & testing-reports
 │   ├── ai.md               # AI Multi-Agent system specification
 │   ├── backend.md          # Backend API & database documentation
 │   ├── devops.md           # AWS cloud infrastructure & Terraform guides
 │   └── frontend.md         # React frontend UI documentation
 ├── frontend/
-│   ├── src/                # React application components and pages
+│   ├── e2e/                # Playwright E2E, GUI responsive & axe-core accessibility specs
+│   ├── src/                # React application components, pages, hooks, and context
+│   ├── tests/              # Vitest frontend unit and component test suites
 │   ├── Dockerfile          # Frontend multi-stage Nginx container definition
 │   └── package.json        # Frontend Node.js dependencies
-├── terraform/              # AWS EC2, Elastic IP, and Security Group IaC scripts
+├── terraform/              # AWS EC2, Elastic IP, S3, and Security Group IaC scripts
 ├── .env.example            # Environment variables template
+├── cosmic-ray.toml         # Backend mutation testing configuration
 ├── docker-compose.yml      # Multi-container service definition
-└── pyproject.toml          # Ruff and Pytest project configuration
+└── pyproject.toml          # Ruff, Black, Bandit, and Pytest configuration
 ```
-
----
-
-## 11. Open Questions & Code Mismatches
-
-| Topic | Codebase Value | Implementation Plan Value | Action Required |
-| :--- | :--- | :--- | :--- |
-| **Frontend API Env Variable** | `VITE_API_URL` in [frontend/src/lib/api.ts](frontend/src/lib/api.ts#L3) | `NEXT_PUBLIC_API_URL` in [.env.example](.env.example) | **Action Required**: Update [.env.example](.env.example) to use `VITE_API_URL` as frontend is built with Vite. |
-| **Embedding Vector Dimension** | `Vector(384)` in [backend/app/models/chunk.py](backend/app/models/chunk.py#L28) | `1536-dimensional vector embeddings` | **Action Required**: Align vector dimension to 1536 when updating embedding generator model. |
-| **Vector Passage Chunk Size** | `chunk_size=1000`, `overlap=200` in [backend/app/services/vector_service.py](backend/app/services/vector_service.py#L25) | `500-token passages with 50-token overlap` | **Action Required**: Update `vector_service.py` default chunk parameters to 500 tokens. |
-| **Paper Approval Endpoint Path** | `POST /api/v1/reviews/approve` in [backend/app/api/v1/health.py](backend/app/api/v1/health.py#L76) | `POST /api/v1/reviews/{id}/approve` | **Action Required**: Refactor paper approval route into `backend/app/api/v1/reviews.py`. |
-| **Unused Environment Variable** | `OPENAI_API_KEY` in [.env.example](.env.example) | Gemini LLM Engine | **Action Required**: Remove `OPENAI_API_KEY` from `.env.example` as backend uses `GEMINI_API_KEY`. |
