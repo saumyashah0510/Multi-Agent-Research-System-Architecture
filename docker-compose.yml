@@ -4,22 +4,31 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    image: multi-agent-backend:latest
-    container_name: multi-agent-backend
-    restart: always
+    image: scholaris-backend:local
+    container_name: scholaris-backend
+    restart: unless-stopped
     ports:
       - "8000:8000"
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     env_file:
       - .env
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health', timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
 
   # 2. React / Nginx Frontend Service (Port 3000)
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: multi-agent-frontend:latest
-    container_name: multi-agent-frontend
-    restart: always
+    image: scholaris-frontend:local
+    container_name: scholaris-frontend
+    restart: unless-stopped
     ports:
       - "3000:3000"
     depends_on:

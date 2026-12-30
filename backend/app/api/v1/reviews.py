@@ -15,7 +15,7 @@ import uuid
 from typing import Annotated, Any, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.orchestrator import build_literature_review_graph
 from app.api.deps import get_current_user_optional
+from app.core.config import settings
 from app.core.guardrails import enforce_query_guardrail
 from app.core.rate_limit import RateLimiter
 from app.core.security import decode_access_token
@@ -1473,6 +1474,21 @@ async def export_review_pdf(
 
     if review.status != "completed" or not review.synthesized_review:
         raise HTTPException(status_code=400, detail="Review is not yet completed.")
+
+    if not settings.AWS_S3_BUCKET:
+        pdf_bytes = compile_literature_review_pdf(
+            synthesized_review=review.synthesized_review,
+            review_id=num_id,
+            user_query=review.user_query,
+            created_at=review.created_at,
+        )
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="literature_review_{num_id}.pdf"'
+            },
+        )
 
     s3_key = f"exports/literature_review_{num_id}.pdf"
     exists = await check_report_pdf_exists_in_s3(s3_key)

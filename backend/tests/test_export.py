@@ -159,6 +159,7 @@ class TestExportEndpoint:
         finally:
             app.dependency_overrides.clear()
 
+    @patch("app.api.v1.reviews.settings.AWS_S3_BUCKET", "test-bucket")
     @patch("app.api.v1.reviews.generate_presigned_download_url")
     @patch("app.api.v1.reviews.upload_report_pdf_to_s3", new_callable=AsyncMock)
     @patch("app.api.v1.reviews.check_report_pdf_exists_in_s3", new_callable=AsyncMock)
@@ -198,6 +199,7 @@ class TestExportEndpoint:
         finally:
             app.dependency_overrides.clear()
 
+    @patch("app.api.v1.reviews.settings.AWS_S3_BUCKET", "test-bucket")
     @patch("app.api.v1.reviews.generate_presigned_download_url")
     @patch("app.api.v1.reviews.check_report_pdf_exists_in_s3", new_callable=AsyncMock)
     def test_s3_cache_hit_skips_compilation(
@@ -225,5 +227,29 @@ class TestExportEndpoint:
                     response = test_client.get("/api/v1/reviews/7/export", follow_redirects=False)
                     mock_compile.assert_not_called()
             assert response.status_code == 302
+        finally:
+            app.dependency_overrides.clear()
+
+    @patch("app.api.v1.reviews.settings.AWS_S3_BUCKET", "")
+    @patch("app.api.v1.reviews.compile_literature_review_pdf")
+    def test_direct_pdf_download_without_s3_bucket(self, mock_compile: MagicMock):
+        """When no S3 bucket is configured, stream the compiled PDF directly."""
+        completed_review = _make_mock_review(review_id=9, status="completed")
+        mock_compile.return_value = b"%PDF-1.4 fake pdf bytes"
+
+        async def override_get_db():
+            mock_session = AsyncMock()
+            mock_session.get = AsyncMock(return_value=completed_review)
+            yield mock_session
+
+        app.dependency_overrides[get_db] = override_get_db
+        try:
+            with TestClient(app, raise_server_exceptions=False) as test_client:
+                response = test_client.get("/api/v1/reviews/9/export", follow_redirects=False)
+            assert response.status_code == 200
+            assert response.headers["content-type"] == "application/pdf"
+            assert "literature_review_9.pdf" in response.headers["content-disposition"]
+            assert response.content == b"%PDF-1.4 fake pdf bytes"
+            mock_compile.assert_called_once()
         finally:
             app.dependency_overrides.clear()

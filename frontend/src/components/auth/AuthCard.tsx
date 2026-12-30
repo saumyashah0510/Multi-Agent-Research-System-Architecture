@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
-import SocialLoginButtons from "./SocialLoginButtons";
 import scholarisLogo from "../../images/Scholaris_logo.png";
 import loginImg from "../../images/Login_img.png";
 
@@ -10,10 +9,7 @@ export const AUTH_INPUT_CLASS =
 
 interface AuthCardProps {
   title: string;
-  mode: "signin" | "signup";
-  returnTo: string;
   error: string | null;
-  onError: (err: string) => void;
   footerPrompt: string;
   footerLinkLabel: string;
   footerLinkTo: string;
@@ -26,10 +22,7 @@ interface AuthCardProps {
  */
 export function AuthCard({
   title,
-  mode,
-  returnTo,
   error,
-  onError,
   footerPrompt,
   footerLinkLabel,
   footerLinkTo,
@@ -66,13 +59,6 @@ export function AuthCard({
           <h1 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-5">{title}</h1>
 
           {children}
-
-          <SocialLoginButtons
-            mode={mode}
-            returnTo={returnTo}
-            onError={onError}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 mt-4"
-          />
 
           {error && (
             <div className="mt-3 w-full p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2 transition-all">

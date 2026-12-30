@@ -519,6 +519,8 @@ def _get_s3_client() -> Any:
         client_kwargs["aws_secret_access_key"] = settings.AWS_SECRET_ACCESS_KEY
     if settings.AWS_SESSION_TOKEN:
         client_kwargs["aws_session_token"] = settings.AWS_SESSION_TOKEN
+    if settings.AWS_ENDPOINT_URL_S3:
+        client_kwargs["endpoint_url"] = settings.AWS_ENDPOINT_URL_S3
 
     return boto3.client("s3", **client_kwargs)
 

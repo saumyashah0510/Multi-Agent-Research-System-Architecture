@@ -60,12 +60,13 @@ class Settings(BaseSettings):
     LANGCHAIN_PROJECT: str = os.getenv("LANGCHAIN_PROJECT", "multi-agent-literature-review")
     LANGCHAIN_ENDPOINT: str = os.getenv("LANGCHAIN_ENDPOINT", "https://api.smith.langchain.com")
 
-    # AWS S3 PDF Storage
+    # Optional S3-Compatible PDF Storage (AWS S3 or Neon Object Storage)
     AWS_ACCESS_KEY_ID: str = os.getenv("AWS_ACCESS_KEY_ID", "")
     AWS_SECRET_ACCESS_KEY: str = os.getenv("AWS_SECRET_ACCESS_KEY", "")
     AWS_SESSION_TOKEN: str = os.getenv("AWS_SESSION_TOKEN", "")
+    AWS_ENDPOINT_URL_S3: str = os.getenv("AWS_ENDPOINT_URL_S3", "")
     AWS_REGION: str = os.getenv("AWS_REGION", "ap-south-1")
-    AWS_S3_BUCKET: str = os.getenv("AWS_S3_BUCKET", "multi-agent-research-pdf-bucket")
+    AWS_S3_BUCKET: str = os.getenv("AWS_S3_BUCKET", "")
 
     # Hugging Face Hub (Authenticated weights download & high rate limits)
     HF_TOKEN: str = os.getenv("HF_TOKEN", "")
@@ -82,15 +83,6 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str = _get_or_persist_jwt_secret()
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
-
-    # OAuth 2.0 Credentials (Google & GitHub)
-    GOOGLE_CLIENT_ID: str = os.getenv("GOOGLE_CLIENT_ID", "")
-    GOOGLE_CLIENT_SECRET: str = os.getenv("GOOGLE_CLIENT_SECRET", "")
-    GOOGLE_REDIRECT_URI: str = os.getenv(
-        "GOOGLE_REDIRECT_URI", "http://localhost:3000/auth/callback"
-    )
-    GITHUB_CLIENT_ID: str = os.getenv("GITHUB_CLIENT_ID", "")
-    GITHUB_CLIENT_SECRET: str = os.getenv("GITHUB_CLIENT_SECRET", "")
 
     @property
     def groq_model_candidates(self) -> list[str]:

@@ -46,10 +46,7 @@ export default function Login() {
   return (
     <AuthCard
       title="Welcome back"
-      mode="signin"
-      returnTo={getDestination()}
       error={error}
-      onError={(err) => setError(err)}
       footerPrompt="Don't have an account?"
       footerLinkLabel="Sign up now"
       footerLinkTo="/signup"

@@ -17,8 +17,62 @@ logger = logging.getLogger(__name__)
 settings = Settings()
 
 EMBEDDING_DIMENSION = 384
+GEMINI_EMBEDDING_MODEL = "gemini-embedding-001"
+GEMINI_EMBEDDING_BATCH_SIZE = 100
 
 _ST_MODEL = None
+
+
+def _l2_normalize(vector: list[float]) -> list[float]:
+    """L2-normalize a vector (required for truncated Gemini Matryoshka embeddings)."""
+    norm = sum(x * x for x in vector) ** 0.5
+    if norm > 0:
+        return [round(x / norm, 6) for x in vector]
+    return [round(float(x), 6) for x in vector]
+
+
+def _get_gemini_api_key() -> str:
+    """Return configured Gemini API key from settings or environment."""
+    return (getattr(settings, "GEMINI_API_KEY", "") or os.environ.get("GEMINI_API_KEY", "")).strip()
+
+
+def _get_gemini_client():
+    """Return a google.genai Client if GEMINI_API_KEY is configured, else None."""
+    api_key = _get_gemini_api_key()
+    if not api_key:
+        return None
+    try:
+        from google import genai
+
+        return genai.Client(api_key=api_key)
+    except Exception as err:
+        logger.warning(f"Could not initialize Gemini client: {err}")
+        return None
+
+
+def _embed_with_gemini_sync(
+    client: Any,
+    texts: list[str],
+    task_type: str = "RETRIEVAL_DOCUMENT",
+    output_dimensionality: int = EMBEDDING_DIMENSION,
+) -> list[list[float]]:
+    """Generate and L2-normalize Matryoshka embeddings via Gemini."""
+    from google.genai import types
+
+    results: list[list[float]] = []
+    for i in range(0, len(texts), GEMINI_EMBEDDING_BATCH_SIZE):
+        batch = texts[i : i + GEMINI_EMBEDDING_BATCH_SIZE]
+        response = client.models.embed_content(
+            model=GEMINI_EMBEDDING_MODEL,
+            contents=batch,
+            config=types.EmbedContentConfig(
+                output_dimensionality=output_dimensionality,
+                task_type=task_type,
+            ),
+        )
+        for emb in response.embeddings:
+            results.append(_l2_normalize([float(x) for x in emb.values]))
+    return results
 
 
 def _get_embedding_model():
@@ -47,7 +101,9 @@ def _get_embedding_model():
 
 
 def is_embedding_model_available() -> bool:
-    """Check if the local sentence-transformers model is successfully loaded."""
+    """Check if Gemini embeddings or the local sentence-transformers model is available."""
+    if _get_gemini_api_key():
+        return True
     model = _get_embedding_model()
     return bool(model)
 
@@ -163,12 +219,33 @@ def chunk_paper_sections(
     return all_chunks
 
 
-async def generate_embedding(text: str, allow_fallback: bool = True) -> list[float]:
-    """Generate 384-dimensional vector embedding using 100% free local sentence-transformers model.
+async def generate_embedding(
+    text: str,
+    allow_fallback: bool = True,
+    task_type: str = "RETRIEVAL_QUERY",
+) -> list[float]:
+    """Generate a 384D L2-normalized vector embedding via Gemini (preferred) or sentence-transformers.
 
-    If allow_fallback is False, raises RuntimeError when SentenceTransformers is unavailable
+    If allow_fallback is False, raises RuntimeError when no embedding backend is available
     rather than returning pseudo-embeddings.
     """
+    gemini_client = _get_gemini_client()
+    if gemini_client:
+        try:
+            vecs = await asyncio.to_thread(
+                _embed_with_gemini_sync,
+                gemini_client,
+                [text],
+                task_type,
+                EMBEDDING_DIMENSION,
+            )
+            if vecs:
+                return vecs[0]
+        except Exception as err:
+            logger.warning(f"Gemini embedding error: {err}")
+            if not allow_fallback:
+                raise RuntimeError(f"Gemini failed to encode text: {err}") from err
+
     model = _get_embedding_model()
 
     if model:
@@ -188,25 +265,36 @@ async def generate_embedding(text: str, allow_fallback: bool = True) -> list[flo
 
     # Fallback deterministic pseudo-embedding vector of 384 floats if sentence-transformers unavailable
     seed_hash = hashlib.sha256(text.encode("utf-8")).digest()
-    vector = []
-    for i in range(EMBEDDING_DIMENSION):
-        val = ((seed_hash[i % len(seed_hash)] + i) % 256) / 255.0 - 0.5
-        vector.append(round(val, 6))
-
-    norm = sum(x * x for x in vector) ** 0.5
-    if norm > 0:
-        vector = [round(x / norm, 6) for x in vector]
-
-    return vector
+    vector = [
+        round(((seed_hash[i % len(seed_hash)] + i) % 256) / 255.0 - 0.5, 6)
+        for i in range(EMBEDDING_DIMENSION)
+    ]
+    return _l2_normalize(vector)
 
 
 async def generate_embeddings_batch(
     texts: list[str],
     allow_fallback: bool = True,
+    task_type: str = "RETRIEVAL_DOCUMENT",
 ) -> list[list[float]]:
-    """Generate 384-dimensional vector embeddings for a batch of texts using sentence-transformers."""
+    """Generate 384D L2-normalized vector embeddings for a batch of texts."""
     if not texts:
         return []
+
+    gemini_client = _get_gemini_client()
+    if gemini_client:
+        try:
+            return await asyncio.to_thread(
+                _embed_with_gemini_sync,
+                gemini_client,
+                texts,
+                task_type,
+                EMBEDDING_DIMENSION,
+            )
+        except Exception as err:
+            logger.warning(f"Gemini batch embedding error: {err}")
+            if not allow_fallback:
+                raise RuntimeError(f"Gemini failed to encode batch: {err}") from err
 
     model = _get_embedding_model()
     if model:

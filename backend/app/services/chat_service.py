@@ -5,10 +5,17 @@ import logging
 from typing import Any, Dict, List
 
 from google import genai
+from pydantic import BaseModel, Field
 
 from app.core.config import settings
+from app.services.groq_service import call_groq_structured
 
 logger = logging.getLogger(__name__)
+
+
+class _RagChatLLMResponse(BaseModel):
+    answer: str
+    citation_indices: List[int] = Field(default_factory=list)
 
 
 RAG_CHAT_SYSTEM_PROMPT = r"""
@@ -135,51 +142,68 @@ Answer the current question using only the retrieved paper context.
 Follow the system instructions and provide citations using the citation indices.
 """
 
-    # 5. Initialize Gemini client
-    if not settings.GEMINI_API_KEY:
-        raise RuntimeError("GEMINI_API_KEY is not configured.")
-
-    client = genai.Client(
-        api_key=settings.GEMINI_API_KEY,
-        http_options={"api_version": "v1beta"},
-    )
-
-    # 6. Generate response using configured Gemini models
-    candidate_models = settings.gemini_model_candidates
+    # 5. Validate LLM API keys
+    groq_key = getattr(settings, "GROQ_API_KEY", "")
+    if not settings.GEMINI_API_KEY and not groq_key:
+        raise RuntimeError("GEMINI_API_KEY (and GROQ_API_KEY fallback) are not configured.")
 
     parsed_response = None
     last_model_error = None
 
-    for model_name in candidate_models:
+    # 6. Generate response using configured Gemini models
+    if settings.GEMINI_API_KEY:
+        client = genai.Client(
+            api_key=settings.GEMINI_API_KEY,
+            http_options={"api_version": "v1beta"},
+        )
+        candidate_models = settings.gemini_model_candidates
+
+        for model_name in candidate_models:
+            try:
+                response = await client.aio.models.generate_content(
+                    model=model_name,
+                    contents=[
+                        RAG_CHAT_SYSTEM_PROMPT,
+                        user_content,
+                    ],
+                    config={
+                        "response_mime_type": "application/json",
+                    },
+                )
+
+                if not response.text:
+                    raise ValueError("Gemini returned an empty response.")
+
+                parsed_response = json.loads(response.text)
+
+                if not isinstance(parsed_response, dict):
+                    raise ValueError("Gemini returned an invalid JSON structure.")
+
+                break
+
+            except Exception as exc:
+                logger.warning(
+                    "Gemini model %s failed: %s. Trying fallback.",
+                    model_name,
+                    exc,
+                )
+                last_model_error = exc
+
+    # Fallback to Groq if all Gemini models failed or GEMINI_API_KEY is unset
+    if parsed_response is None and groq_key:
         try:
-            response = await client.aio.models.generate_content(
-                model=model_name,
-                contents=[
-                    RAG_CHAT_SYSTEM_PROMPT,
-                    user_content,
-                ],
-                config={
-                    "response_mime_type": "application/json",
-                },
+            logger.info("Attempting RAG chat via Groq fallback LLM...")
+            groq_result = await call_groq_structured(
+                system_prompt=RAG_CHAT_SYSTEM_PROMPT,
+                user_prompt=user_content,
+                response_schema=_RagChatLLMResponse,
+                max_tokens=2048,
+                temperature=0.2,
             )
-
-            if not response.text:
-                raise ValueError("Gemini returned an empty response.")
-
-            parsed_response = json.loads(response.text)
-
-            if not isinstance(parsed_response, dict):
-                raise ValueError("Gemini returned an invalid JSON structure.")
-
-            break
-
-        except Exception as exc:
-            logger.warning(
-                "Gemini model %s failed: %s. Trying fallback.",
-                model_name,
-                exc,
-            )
-            last_model_error = exc
+            parsed_response = groq_result.model_dump()
+        except Exception as groq_exc:
+            logger.warning("Groq fallback failed during RAG chat: %s", groq_exc)
+            last_model_error = groq_exc
 
     if parsed_response is None:
         raise RuntimeError(f"All Gemini models failed. Last error: {last_model_error}")

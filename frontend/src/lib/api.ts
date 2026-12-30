@@ -255,38 +255,6 @@ export async function fetchCurrentUser(): Promise<UserProfile> {
 }
 
 
-// OAuth API Helpers (Issue FE-12)
-export async function authWithGoogle(
-  credential?: string,
-  code?: string,
-  redirectUri?: string
-): Promise<AuthResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/auth/google`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ credential, code, redirect_uri: redirectUri }),
-  });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.detail || `Google authentication failed: ${res.statusText}`);
-  }
-  return res.json();
-}
-
-export async function authWithGitHub(code: string): Promise<AuthResponse> {
-  const res = await fetch(`${getApiBaseUrl()}/auth/github`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
-  });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.detail || `GitHub authentication failed: ${res.statusText}`);
-  }
-  return res.json();
-}
-
-
 // Pipeline Retry API (Issue FE-13)
 export async function retryReviewPipeline(reviewId: string | number): Promise<any> {
   const res = await fetch(`${getApiBaseUrl()}/reviews/${encodeURIComponent(reviewId)}/retry`, {

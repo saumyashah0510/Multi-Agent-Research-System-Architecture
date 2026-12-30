@@ -9,7 +9,6 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const ReviewDetail = lazy(() => import("./pages/ReviewDetail"));
 const Login = lazy(() => import("./pages/Login"));
 const Signup = lazy(() => import("./pages/Signup"));
-const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 
 function RouteFallback() {
   return (
@@ -33,7 +32,6 @@ export default function App() {
             {/* Public Auth Routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
-            <Route path="/auth/callback" element={<AuthCallback />} />
 
             {/* Main App Routes */}
             <Route element={<MainLayout />}>

@@ -515,7 +515,7 @@ async def get_pdf_from_s3(cache_key: str) -> Optional[bytes]:
     """
     access_key = settings.AWS_ACCESS_KEY_ID
     secret_key = settings.AWS_SECRET_ACCESS_KEY
-    if not cache_key or not access_key or not secret_key:
+    if not cache_key or not access_key or not secret_key or not settings.AWS_S3_BUCKET:
         return None
 
     primary_key = _get_s3_key(cache_key)
@@ -541,6 +541,8 @@ async def get_pdf_from_s3(cache_key: str) -> Optional[bytes]:
         }
         if settings.AWS_SESSION_TOKEN:
             client_kwargs["aws_session_token"] = settings.AWS_SESSION_TOKEN
+        if settings.AWS_ENDPOINT_URL_S3:
+            client_kwargs["endpoint_url"] = settings.AWS_ENDPOINT_URL_S3
 
         client = boto3.client("s3", **client_kwargs)
 
@@ -584,7 +586,7 @@ async def cache_pdf_to_s3(pdf_bytes: bytes, cache_key: str) -> Optional[str]:
     region = settings.AWS_REGION
     bucket = settings.AWS_S3_BUCKET
 
-    if not pdf_bytes or not cache_key or not access_key or not secret_key:
+    if not pdf_bytes or not cache_key or not access_key or not secret_key or not bucket:
         return None
 
     s3_key = _get_s3_key(cache_key)
@@ -608,6 +610,8 @@ async def cache_pdf_to_s3(pdf_bytes: bytes, cache_key: str) -> Optional[str]:
 
         if session_token:
             client_kwargs["aws_session_token"] = session_token
+        if settings.AWS_ENDPOINT_URL_S3:
+            client_kwargs["endpoint_url"] = settings.AWS_ENDPOINT_URL_S3
 
         client = boto3.client("s3", **client_kwargs)
         client.put_object(
