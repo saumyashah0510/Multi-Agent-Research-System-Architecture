@@ -186,6 +186,8 @@ async def test_search_arxiv_raises_on_non_403_http_error(monkeypatch):
 
     with pytest.raises(httpx.HTTPStatusError):
         await _search_arxiv(FakeClient(), "deep learning", 5)
+
+
 @pytest.mark.asyncio
 async def test_search_arxiv_successful_xml_parsing(monkeypatch):
     """A successful Arxiv response should be parsed into paper dictionaries."""
@@ -395,9 +397,7 @@ async def test_search_crossref_parses_paper_metadata():
                                     }
                                 ],
                                 "DOI": "10.7777/crossref.test",
-                                "published-online": {
-                                    "date-parts": [[2024, 5, 20]]
-                                },
+                                "published-online": {"date-parts": [[2024, 5, 20]]},
                                 "link": [
                                     {
                                         "URL": "https://example.com/paper.pdf",

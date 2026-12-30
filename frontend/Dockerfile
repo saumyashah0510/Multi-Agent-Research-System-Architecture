@@ -18,6 +18,8 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 # Custom Nginx configuration for Client-Side Routing and Reverse Proxy
 RUN echo 'server { \
     listen 3000; \
+    client_header_buffer_size 16k; \
+    large_client_header_buffers 8 32k; \
     location / { \
         root /usr/share/nginx/html; \
         index index.html index.htm; \

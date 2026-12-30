@@ -4,7 +4,7 @@
 This repository is an autonomous, human-in-the-loop multi-agent AI pipeline designed to automate deep academic literature reviews using **LangGraph**, **FastAPI**, **PostgreSQL + pgvector**, **Redis**, and **React/Next.js**.
 
 ---
-
+## agent cannot directly commit to github ask user to commit manually even if user promts to commit give commands to run manually
 ## Strict Repository Protection & Development Rules
 
 ### 1. Zero Code Without Infrastructure

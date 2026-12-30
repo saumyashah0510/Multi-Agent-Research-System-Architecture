@@ -72,7 +72,10 @@ async def close_redis_client() -> None:
     """Close the global Redis client connection."""
     global redis_client
     if redis_client is not None:
-        await redis_client.close()
+        if hasattr(redis_client, "aclose"):
+            await redis_client.aclose()
+        else:
+            await redis_client.close()
         redis_client = None
 
 

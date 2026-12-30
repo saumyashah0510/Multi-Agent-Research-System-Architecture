@@ -1,17 +1,12 @@
 """Unit and integration tests for vector embedding and text chunking service."""
 
-import asyncio
-import hashlib
 import os
 import sys
 from types import ModuleType, SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
-import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 import app.services.vector_service as vector_service
+import pytest
 from app.db.session import AsyncSessionLocal
 from app.models.chunk import PaperChunk
 from app.models.paper import Paper
@@ -25,6 +20,8 @@ from app.services.vector_service import (
     similarity_search,
     store_paper_chunks,
 )
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def db_mock():
@@ -55,9 +52,16 @@ def test_chunk_text_basic():
     assert "Artificial Intelligence" in chunks[0]["content"]
 
 
-@pytest.mark.parametrize(("text", "count"), [
-    ("", 0), ("   ", 0), ("abc", 1), ("abcdefghij", 1), ("abcdefghijk", 2),
-])
+@pytest.mark.parametrize(
+    ("text", "count"),
+    [
+        ("", 0),
+        ("   ", 0),
+        ("abc", 1),
+        ("abcdefghij", 1),
+        ("abcdefghijk", 2),
+    ],
+)
 def test_chunk_text_boundaries(text, count):
     assert len(chunk_text(text, chunk_size=10, overlap=3)) == count
 
@@ -88,17 +92,20 @@ def test_chunk_text_overlap_greater_than_size_uses_minimum_step():
 # format_section_name ---------------------------------------------------------
 
 
-@pytest.mark.parametrize(("name", "expected"), [
-    ("abstract", "Abstract"),
-    ("methods and materials", "Methods And Materials"),
-    ("LLM Evaluation", "LLM Evaluation"),
-    ("RNA-Seq Analysis", "RNA-Seq Analysis"),
-    ("CNN vs ViT Performance", "CNN vs ViT Performance"),
-    ("  methodology  ", "Methodology"),
-    ("", "Full Text"),
-    ("   ", "Full Text"),
-    ("Intro\x00duction", "Introduction"),
-])
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("abstract", "Abstract"),
+        ("methods and materials", "Methods And Materials"),
+        ("LLM Evaluation", "LLM Evaluation"),
+        ("RNA-Seq Analysis", "RNA-Seq Analysis"),
+        ("CNN vs ViT Performance", "CNN vs ViT Performance"),
+        ("  methodology  ", "Methodology"),
+        ("", "Full Text"),
+        ("   ", "Full Text"),
+        ("Intro\x00duction", "Introduction"),
+    ],
+)
 def test_format_section_name(name, expected):
     assert vector_service.format_section_name(name) == expected
 
@@ -115,10 +122,14 @@ def test_format_section_name_null_only_becomes_full_text():
 
 
 def test_chunk_paper_sections_preserves_names_and_global_indexes():
-    chunks = chunk_paper_sections({
-        "abstract": "Abstract text here.",
-        "Methods": "Methodology text here.",
-    }, chunk_size=50, overlap=10)
+    chunks = chunk_paper_sections(
+        {
+            "abstract": "Abstract text here.",
+            "Methods": "Methodology text here.",
+        },
+        chunk_size=50,
+        overlap=10,
+    )
     assert len(chunks) == 2
     assert chunks[0]["section_name"] == "Abstract"
     assert chunks[1]["section_name"] == "Methods"
@@ -245,6 +256,7 @@ async def test_generate_embedding_encode_error_strict(monkeypatch):
     class BrokenModel:
         def encode(self, text, convert_to_numpy=True):
             raise ValueError("encoding failed")
+
     monkeypatch.setattr(vector_service, "_get_gemini_client", lambda: None)
     monkeypatch.setattr(vector_service, "_get_embedding_model", lambda: BrokenModel())
     with pytest.raises(RuntimeError, match="failed to encode text"):
@@ -256,6 +268,7 @@ async def test_generate_embedding_encode_error_fallback(monkeypatch):
     class BrokenModel:
         def encode(self, text, convert_to_numpy=True):
             raise ValueError("encoding failed")
+
     monkeypatch.setattr(vector_service, "_get_gemini_client", lambda: None)
     monkeypatch.setattr(vector_service, "_get_embedding_model", lambda: BrokenModel())
     result = await generate_embedding("query", allow_fallback=True)
@@ -309,8 +322,8 @@ async def test_batch_embeddings_model_success(monkeypatch):
             assert texts == ["one", "two"]
             assert kwargs["convert_to_numpy"] is True
             assert kwargs["show_progress_bar"] is False
-            return [[0.123456789] * EMBEDDING_DIMENSION,
-                    [0.987654321] * EMBEDDING_DIMENSION]
+            return [[0.123456789] * EMBEDDING_DIMENSION, [0.987654321] * EMBEDDING_DIMENSION]
+
     monkeypatch.setattr(vector_service, "_get_gemini_client", lambda: None)
     monkeypatch.setattr(vector_service, "_get_embedding_model", lambda: FakeModel())
     result = await vector_service.generate_embeddings_batch(["one", "two"], allow_fallback=False)
@@ -342,6 +355,7 @@ async def test_batch_embeddings_encode_error_strict(monkeypatch):
     class BrokenModel:
         def encode(self, texts, **kwargs):
             raise ValueError("batch failure")
+
     monkeypatch.setattr(vector_service, "_get_gemini_client", lambda: None)
     monkeypatch.setattr(vector_service, "_get_embedding_model", lambda: BrokenModel())
     with pytest.raises(RuntimeError, match="failed to encode batch"):
@@ -353,6 +367,7 @@ async def test_batch_embeddings_encode_error_fallback(monkeypatch):
     class BrokenModel:
         def encode(self, texts, **kwargs):
             raise ValueError("batch failure")
+
     monkeypatch.setattr(vector_service, "_get_gemini_client", lambda: None)
     monkeypatch.setattr(vector_service, "_get_embedding_model", lambda: BrokenModel())
     result = await vector_service.generate_embeddings_batch(["one", "two"], allow_fallback=True)
@@ -375,13 +390,18 @@ async def test_store_chunks_empty_without_replace():
 
 @pytest.mark.asyncio
 async def test_store_chunks_success(monkeypatch):
-    monkeypatch.setattr(vector_service, "generate_embeddings_batch",
-                        AsyncMock(return_value=[embedding(0.1), embedding(0.2)]))
+    monkeypatch.setattr(
+        vector_service,
+        "generate_embeddings_batch",
+        AsyncMock(return_value=[embedding(0.1), embedding(0.2)]),
+    )
     db = db_mock()
     result = await store_paper_chunks(
-        db, paper_id=42,
+        db,
+        paper_id=42,
         sections={"Abstract": "First section.", "Methods": "Second section."},
-        chunk_size=100, overlap=10,
+        chunk_size=100,
+        overlap=10,
     )
     assert len(result) == 2
     assert all(c.paper_id == 42 for c in result)
@@ -392,8 +412,9 @@ async def test_store_chunks_success(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_store_chunks_dimension_mismatch(monkeypatch):
-    monkeypatch.setattr(vector_service, "generate_embeddings_batch",
-                        AsyncMock(return_value=[[0.1, 0.2]]))
+    monkeypatch.setattr(
+        vector_service, "generate_embeddings_batch", AsyncMock(return_value=[[0.1, 0.2]])
+    )
     db = db_mock()
     with pytest.raises(ValueError, match="Embedding dimension mismatch"):
         await store_paper_chunks(db, paper_id=1, full_text="Content.")
@@ -452,11 +473,15 @@ async def test_store_chunks_matryoshka_schema_compatibility(monkeypatch, dim, sh
 
 @pytest.mark.asyncio
 async def test_store_chunks_replace_existing(monkeypatch):
-    monkeypatch.setattr(vector_service, "generate_embeddings_batch",
-                        AsyncMock(return_value=[embedding()]))
+    monkeypatch.setattr(
+        vector_service, "generate_embeddings_batch", AsyncMock(return_value=[embedding()])
+    )
     db = db_mock()
     result = await store_paper_chunks(
-        db, paper_id=55, full_text="Replacement content.", replace_existing=True,
+        db,
+        paper_id=55,
+        full_text="Replacement content.",
+        replace_existing=True,
     )
     assert len(result) == 1
     assert db.execute.await_count == 2
@@ -474,8 +499,9 @@ async def test_store_chunks_replace_existing_even_when_empty():
 
 @pytest.mark.asyncio
 async def test_store_chunks_uses_full_text_fallback(monkeypatch):
-    monkeypatch.setattr(vector_service, "generate_embeddings_batch",
-                        AsyncMock(return_value=[embedding()]))
+    monkeypatch.setattr(
+        vector_service, "generate_embeddings_batch", AsyncMock(return_value=[embedding()])
+    )
     db = db_mock()
     result = await store_paper_chunks(db, paper_id=7, sections={}, full_text="Full paper.")
     assert len(result) == 1
@@ -485,11 +511,14 @@ async def test_store_chunks_uses_full_text_fallback(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_store_chunks_skips_blank_content(monkeypatch):
-    monkeypatch.setattr(vector_service, "chunk_paper_sections", lambda **kwargs: [
-        {"chunk_index": 0, "section_name": "Abstract", "content": "  "}
-    ])
-    monkeypatch.setattr(vector_service, "generate_embeddings_batch",
-                        AsyncMock(return_value=[embedding()]))
+    monkeypatch.setattr(
+        vector_service,
+        "chunk_paper_sections",
+        lambda **kwargs: [{"chunk_index": 0, "section_name": "Abstract", "content": "  "}],
+    )
+    monkeypatch.setattr(
+        vector_service, "generate_embeddings_batch", AsyncMock(return_value=[embedding()])
+    )
     db = db_mock()
     result = await store_paper_chunks(db, paper_id=1, full_text="anything")
     assert result == []
@@ -550,15 +579,17 @@ async def test_similarity_search_processes_rows(monkeypatch):
     result.all.return_value = [(chunk, 0.2)]
     db.execute.return_value = result
     matches = await similarity_search(db, "query", review_id=1, top_k=5)
-    assert matches == [{
-        "chunk_id": 10,
-        "paper_id": 20,
-        "section_name": "Abstract",
-        "chunk_index": 0,
-        "content": "Matched chunk.",
-        "similarity": 0.8,
-        "distance": 0.2,
-    }]
+    assert matches == [
+        {
+            "chunk_id": 10,
+            "paper_id": 20,
+            "section_name": "Abstract",
+            "chunk_index": 0,
+            "content": "Matched chunk.",
+            "similarity": 0.8,
+            "distance": 0.2,
+        }
+    ]
 
 
 @pytest.mark.asyncio

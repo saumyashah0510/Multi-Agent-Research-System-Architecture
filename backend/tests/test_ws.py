@@ -388,21 +388,22 @@ def test_subscription_synchronization_detects_registered_subscriber(mock_redis: 
 
 
 def is_live_redis_available() -> bool:
-    """Check if the configured Redis instance is reachable."""
-    import socket
-    from urllib.parse import urlparse
-
+    """Check if the configured Redis instance responds to async PING within 1 second."""
     from app.core.config import settings
 
+    async def _ping() -> bool:
+        client = redis_service.aioredis.from_url(
+            settings.REDIS_URL,
+            socket_connect_timeout=1.0,
+            socket_timeout=1.0,
+        )
+        try:
+            return bool(await client.ping())
+        finally:
+            await client.aclose()
+
     try:
-        parsed = urlparse(settings.REDIS_URL)
-        host = parsed.hostname or "127.0.0.1"
-        port = parsed.port or 6379
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(0.5)
-        result = sock.connect_ex((host, port))
-        sock.close()
-        return result == 0
+        return asyncio.run(_ping())
     except Exception:
         return False
 

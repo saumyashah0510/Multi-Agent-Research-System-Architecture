@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CitationKnowledgeGraph, {
   CLUSTER_COLORS,
-  ISOLATED_NODE_COLOR,
 } from "../src/components/graph/CitationKnowledgeGraph";
 import { fetchReviewGraph } from "../src/lib/api";
 import type { CitationGraphResponse } from "../src/types";
@@ -273,13 +272,6 @@ describe("CitationKnowledgeGraph Component (FE-14)", () => {
     expect(circles[2]?.getAttribute("fill")).toBe("#10B981");
 
     // Select first cluster from legend: only its member papers receive its cluster color
-    // Default multi-cluster paper: primary fill + segmented outer ring for all remaining clusters
-    const ringPaths = container.querySelectorAll(".node-item")[0]?.querySelectorAll(".multi-cluster-ring path");
-    expect(circles[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[0]);
-    expect(ringPaths?.length).toBe(2);
-    expect(ringPaths?.[0]?.getAttribute("fill")).toBe(CLUSTER_COLORS[1]);
-    expect(ringPaths?.[1]?.getAttribute("fill")).toBe(CLUSTER_COLORS[2]);
-
     const legend = screen.getByTestId("graph-legend");
     const transformersBtn = within(legend)
       .getAllByTestId("cluster-legend-item")

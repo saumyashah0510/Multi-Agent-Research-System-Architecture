@@ -1,18 +1,11 @@
 """Unit tests for Agent Audit Logging & Timeline Endpoint (Issue BE-17)."""
 
-"""Unit tests for Agent Audit Logging & Timeline Endpoint (Issue BE-17)."""
-
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
-from fastapi import HTTPException
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-
 import app.api.v1.reviews as reviews_api
+import pytest
 from app.api.deps import get_current_user_optional, get_db
 from app.api.v1.reviews import _safe_record_audit_event
 from app.main import app
@@ -21,6 +14,11 @@ from app.models.review import LiteratureReview, ReviewStatus
 from app.models.user import User
 from app.schemas.audit import ReviewAuditTimelineResponse, ReviewLogItem
 from app.services.audit_service import AuditService
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
 
 @pytest.fixture(autouse=True)
 def clean_dependency_overrides():
@@ -742,6 +740,7 @@ async def test_initial_graph_redis_failure_preserves_audit_and_atomic_pause(monk
     ]
     assert len(pause_logs) == 1
     assert pause_logs[0].status == "paused"
+
 
 @pytest.mark.asyncio
 async def test_record_review_event_defaults_payload_and_timestamp():

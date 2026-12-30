@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  authWithGitHub,
-  authWithGoogle,
   clearAuthToken,
   createReviewTask,
   fetchCurrentUser,
@@ -146,7 +144,7 @@ describe("api client (src/lib/api.ts)", () => {
     await expect(sendReviewChatMessage("rev-1", "q")).rejects.toThrow("Failed to send chat message: HTTP 500");
   });
 
-  it("handles auth endpoints (login, register, me, google, github)", async () => {
+  it("handles auth endpoints (login, register, me)", async () => {
     fetchMock.mockResolvedValueOnce(mockResponse(200, { access_token: "t1", user: { id: 1 } }));
     await expect(loginUser("a@b.com", "secret")).resolves.toEqual({ access_token: "t1", user: { id: 1 } });
 
@@ -164,18 +162,6 @@ describe("api client (src/lib/api.ts)", () => {
 
     fetchMock.mockResolvedValueOnce(mockResponse(401, {}, "Unauthorized"));
     await expect(fetchCurrentUser()).rejects.toThrow("Failed to fetch current user: Unauthorized");
-
-    fetchMock.mockResolvedValueOnce(mockResponse(200, { access_token: "g1" }));
-    await expect(authWithGoogle("cred-jwt")).resolves.toEqual({ access_token: "g1" });
-
-    fetchMock.mockResolvedValueOnce(mockResponse(401, { detail: "Bad Google token" }, "Unauthorized"));
-    await expect(authWithGoogle("bad")).rejects.toThrow("Bad Google token");
-
-    fetchMock.mockResolvedValueOnce(mockResponse(200, { access_token: "gh1" }));
-    await expect(authWithGitHub("code-1")).resolves.toEqual({ access_token: "gh1" });
-
-    fetchMock.mockResolvedValueOnce(mockResponse(500, {}, "Server Error"));
-    await expect(authWithGitHub("code-bad")).rejects.toThrow("GitHub authentication failed: Server Error");
   });
 
   it("handles retryReviewPipeline and fetchReviewGraph", async () => {

@@ -1,4 +1,4 @@
-# FastAPI Backend Docker Container Blueprint for AWS App Runner / AWS ECS
+# FastAPI Backend Docker Container Blueprint (Neon PostgreSQL + Upstash Redis)
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -17,10 +17,12 @@ RUN grep -vE "^(ruff|black|bandit|pre-commit|pytest)" requirements.txt > req-pro
     pip install --no-cache-dir -r req-prod.txt && \
     rm req-prod.txt
 
-# Copy backend application code
+# Copy Alembic migrations and backend application code
+COPY alembic.ini .
+COPY alembic/ alembic/
 COPY app/ app/
 
 EXPOSE 8000
 
-# Run FastAPI app using Uvicorn server
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Apply Alembic database migrations on startup, then launch Uvicorn
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]

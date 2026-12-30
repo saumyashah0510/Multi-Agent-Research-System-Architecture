@@ -54,11 +54,11 @@ jobs:
 
       - name: 1. Code Quality Inspection (Ruff)
         run: |
-          ruff check backend/app
+          ruff check backend
 
       - name: 2. Code Formatting Check (Black)
         run: |
-          black --check backend/app
+          black --check backend
 
       - name: 3. Static Security Scan (Bandit)
         run: |
@@ -70,3 +70,36 @@ jobs:
           REDIS_URL: redis://localhost:6379/0
         run: |
           pytest backend/tests -v --cov=app --cov-branch --cov-report=term-missing
+
+  frontend-ci:
+    name: Typecheck, Vitest & Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      - name: 1. ESLint Check
+        run: npm run lint
+
+      - name: 2. TypeScript Check
+        run: npx tsc --noEmit
+
+      - name: 3. Execute Vitest Suite
+        run: npx vitest run
+
+      - name: 4. Production Build
+        run: npm run build

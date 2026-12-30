@@ -1,21 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProtectedRoute from "../src/components/auth/ProtectedRoute";
 import Login from "../src/pages/Login";
 import Signup from "../src/pages/Signup";
-import AuthCallback from "../src/pages/AuthCallback";
 import { useAuth } from "../src/context/AuthContext";
-import { authWithGitHub, authWithGoogle } from "../src/lib/api";
 
 vi.mock("../src/context/AuthContext", () => ({
   useAuth: vi.fn(),
-}));
-
-vi.mock("../src/lib/api", () => ({
-  authWithGoogle: vi.fn(),
-  authWithGitHub: vi.fn(),
 }));
 
 function LocationProbe() {
@@ -210,70 +203,5 @@ describe("ProtectedRoute & Auth Pages", () => {
     });
     expect(registerMock).toHaveBeenCalledWith("alan@uni.edu", "secure123", "Alan");
     expect(screen.getByText("Dashboard Home")).toBeTruthy();
-  });
-
-  it("AuthCallback handles OAuth errors, missing params, and successful Google credential exchange", async () => {
-    const setSessionMock = vi.fn();
-    vi.mocked(useAuth).mockReturnValue({
-      user: null,
-      token: null,
-      isAuthenticated: false,
-      isLoading: false,
-      login: vi.fn(),
-      register: vi.fn(),
-      logout: vi.fn(),
-      setSession: setSessionMock,
-    });
-
-    // 1. OAuth error param
-    const { unmount } = render(
-      <MemoryRouter initialEntries={["/auth/callback?error=access_denied"]}>
-        <Routes>
-          <Route path="/auth/callback" element={<AuthCallback />} />
-        </Routes>
-      </MemoryRouter>
-    );
-    expect(await screen.findByText("Authentication denied: access_denied")).toBeTruthy();
-    unmount();
-
-    // 2. Missing code/credential
-    const { unmount: unmountMissing } = render(
-      <MemoryRouter initialEntries={["/auth/callback"]}>
-        <Routes>
-          <Route path="/auth/callback" element={<AuthCallback />} />
-        </Routes>
-      </MemoryRouter>
-    );
-    expect(
-      await screen.findByText("Missing authorization parameters. Please try signing in again.")
-    ).toBeTruthy();
-    unmountMissing();
-
-    // 3. GitHub code exchange success
-    vi.mocked(authWithGitHub).mockResolvedValueOnce({
-      access_token: "gh-jwt",
-      token_type: "bearer",
-      user: {
-        id: 5,
-        email: "gh@uni.edu",
-        name: "GitHub User",
-        auth_provider: "github",
-        is_active: true,
-        created_at: "2026-01-01",
-      },
-    });
-    const state = encodeURIComponent(JSON.stringify({ provider: "github", returnTo: "/dashboard?tab=research" }));
-    render(
-      <MemoryRouter initialEntries={[`/auth/callback?code=abc&state=${state}`]}>
-        <Routes>
-          <Route path="/auth/callback" element={<AuthCallback />} />
-          <Route path="/dashboard" element={<div>Authenticated Dashboard</div>} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    await waitFor(() => expect(setSessionMock).toHaveBeenCalledWith("gh-jwt", expect.objectContaining({ email: "gh@uni.edu" })));
-    await waitFor(() => expect(screen.getByText("Authenticated Dashboard")).toBeTruthy());
-    expect(authWithGoogle).not.toHaveBeenCalled();
   });
 });

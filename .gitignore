@@ -44,6 +44,7 @@ coverage.xml
 
 # Environments & Virtual Envs
 .venv/
+.venv-linux
 venv/
 ENV/
 env/
@@ -93,3 +94,5 @@ override.tf.json
 *tfplan*
 
 session.sqlite
+.neon
+node_modules/

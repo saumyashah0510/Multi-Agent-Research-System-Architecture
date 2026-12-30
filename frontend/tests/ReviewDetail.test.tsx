@@ -11,12 +11,13 @@ vi.mock("../src/components/dashboard/SynthesisReportViewer", () => ({ default: (
 vi.mock("../src/components/graph/CitationKnowledgeGraph", () => ({ default: () => null }));
 vi.mock("../src/components/pipeline/DownstreamProgress", async () => {
   const { useEffect } = await import("react");
-  return { default: (props: DownstreamProgressProps) => {
+  function MockDownstreamProgress(props: DownstreamProgressProps) {
     useEffect(() => { tracker.mounts(); }, []);
     return <><output data-testid="initial-status">{props.initialStatus}</output>
       <button onClick={() => props.onFailed?.("PDF Extraction", "Live failure")}>Fail stream</button>
       <button onClick={props.onComplete}>Complete stream</button></>;
-  } };
+  }
+  return { default: MockDownstreamProgress };
 });
 const tracker = vi.hoisted(() => ({ mounts: vi.fn() }));
 const failed = { status: "failed", failed_stage: "citation_verification", error_message: "Checkpoint failure" };

@@ -39,7 +39,7 @@ test.describe('Research flow', () => {
     await expect(page.getByRole('heading', { name: 'Thematic clusters' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Research gaps' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'References' })).toBeVisible();
-  await expect(page.locator('#section-references')).toContainText('Deep Learning for Radiology'); 
+  await expect(page.locator('#section-references')).toContainText('Deep Learning for Radiology');
   });
 
   test('429 on starting research shows an error and restores the form', async ({ page }) => {

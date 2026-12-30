@@ -1,4 +1,3 @@
-
 """Unit and integration tests for RAG Chat API endpoint."""
 
 import json
@@ -6,11 +5,10 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from fastapi.testclient import TestClient
-
 from app.db.session import get_db
 from app.main import app
 from app.services import chat_service
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture
@@ -249,9 +247,7 @@ async def test_chat_service_success(monkeypatch):
         history=[],
     )
 
-    assert result["answer"] == (
-        "The study uses a randomized controlled trial."
-    )
+    assert result["answer"] == ("The study uses a randomized controlled trial.")
 
     assert result["citations"] == [
         {

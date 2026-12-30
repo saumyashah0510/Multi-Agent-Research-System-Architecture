@@ -24,13 +24,18 @@ from app.db.session import engine
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Lifespan context manager ensuring DB tables and pgvector extension exist in Neon PostgreSQL on startup."""
-    try:
-        async with engine.begin() as conn:
-            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
-            await conn.run_sync(Base.metadata.create_all)
-    except Exception as e:
-        print(f"LIFESPAN DB INIT NOTICE: Could not initialize DB tables on startup ({e})")
+    """Lifespan context manager for dev schema setup and clean engine shutdown.
+
+    In production, schema creation and upgrades are managed strictly via Alembic
+    (`alembic upgrade head`) to avoid conflicting `Base.metadata.create_all` runs.
+    """
+    if not settings.is_production:
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
+                await conn.run_sync(Base.metadata.create_all)
+        except Exception as e:
+            print(f"LIFESPAN DB INIT NOTICE: Could not initialize DB tables on startup ({e})")
     yield
     try:
         await engine.dispose()
@@ -47,10 +52,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(health_router, prefix=settings.API_V1_STR, tags=["health"])

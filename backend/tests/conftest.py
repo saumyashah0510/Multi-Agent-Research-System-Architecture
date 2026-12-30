@@ -11,6 +11,34 @@ def isolate_groq_api_key_for_unit_tests(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def isolate_lifespan_db(monkeypatch):
+    """Prevent FastAPI TestClient lifespan from connecting to live PostgreSQL during tests."""
+    import app.main as app_main
+
+    class _NoOpAsyncContext:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        async def execute(self, *args, **kwargs):
+            return None
+
+        async def run_sync(self, *args, **kwargs):
+            return None
+
+    class _NoOpEngine:
+        def begin(self):
+            return _NoOpAsyncContext()
+
+        async def dispose(self):
+            return None
+
+    monkeypatch.setattr(app_main, "engine", _NoOpEngine())
+
+
+@pytest.fixture(autouse=True)
 def mock_rate_limiters():
     """Bypass Redis rate limiting in endpoint tests that do not test BE-14."""
 

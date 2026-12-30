@@ -73,49 +73,102 @@ An autonomous, human-in-the-loop multi-agent AI system designed to automate deep
 
 ---
 
-## 4. Quick Start
+## 4. Quick Start (Independent Local Development)
 
-### a) Manual Setup (Without Docker)
+This setup runs Scholaris locally using **your own** Neon PostgreSQL database (`pgvector`) and LLM API keys. Cloud hosting (AWS S3), OAuth, LangSmith, and Redis caching are optional and can be left unconfigured while working on the RAG pipeline and evaluation metrics.
+
+### a) Environment Variables
+
+1. Copy `.env.example` to `.env` in the repository root (do **not** reuse credentials from the original team repository):
+   ```bash
+   cp .env.example .env
+   ```
+   *(Optional)* Copy `frontend/.env.example` to `frontend/.env` if you want frontend-specific overrides. Otherwise, Vite automatically reads the root `.env`.
+2. Fill in the required values:
+
+| Variable | Required? | Purpose |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | **Yes** | Your own Neon PostgreSQL connection string (`postgresql://...neon.tech/neondb?sslmode=require`) |
+| `GEMINI_API_KEY` | **Yes** | Google Gemini API key (primary LLM for RAG chat & agent nodes) |
+| `GEMINI_MODEL` / `GEMINI_FALLBACK_MODELS` | Optional | Defaults to `gemini-2.5-flash` with fallback cascade |
+| `GROQ_API_KEY` | Optional | Groq Cloud fallback for pipeline nodes (note: `chat_service.py` currently uses Gemini only) |
+| `HF_TOKEN` | Optional | Hugging Face read token to speed up `all-MiniLM-L6-v2` downloads |
+| `JWT_SECRET_KEY` | Optional | Auto-generated and saved to `.jwt.key` if left as placeholder |
+| `REDIS_URL`, `AWS_*`, `GOOGLE_*`, `GITHUB_*`, `LANGCHAIN_*` | Optional | Ignored/graceful fallback for local RAG development |
+
+### b) Independent Neon Database + pgvector + Alembic Migrations
+
+1. Create a new free project/database in [Neon](https://neon.tech) and copy its PostgreSQL connection string into `DATABASE_URL` in `.env`.
+2. Run Alembic migrations from `backend/` (this automatically executes `CREATE EXTENSION IF NOT EXISTS vector;` and creates all tables including `paper_chunks` with `VECTOR(384)`):
+   ```bash
+   cd backend
+   alembic upgrade head
+   ```
+   Common Alembic commands:
+   ```bash
+   alembic current                                     # Check applied revision
+   alembic upgrade head --sql                          # Preview SQL offline without connecting
+   alembic revision --autogenerate -m "describe change" # Create migration after editing ORM models
+   alembic downgrade -1                                # Roll back one migration
+   ```
+
+### c) Manual Setup (Without Docker)
 
 #### Prerequisites
 | Component | Requirement | Setup Notes |
 | :--- | :--- | :--- |
-| **Python** | Version `3.11` | Primary runtime for FastAPI and agent nodes |
+| **Python** | Version `3.11+` | Primary runtime for FastAPI, Alembic, and agent nodes |
 | **Node.js** | Version `20+` | Node runtime for React / Vite frontend |
-| **Database** | Neon PostgreSQL | Cloud connection string configured via `DATABASE_URL` |
-| **Cache** | Upstash Redis | Remote TLS Redis connection string configured via `REDIS_URL` |
+| **Database** | Neon PostgreSQL | New independent database with `pgvector` enabled via Alembic |
+| **Cache** | Redis (Optional) | Only needed for caching, rate limiting, and WebSocket Pub/Sub |
 
 #### Environment Activation & Server Execution
 
-**Linux / macOS**:
+**Linux / macOS / WSL**:
 ```bash
-# 1. Start FastAPI Backend
+# 1. Backend setup & startup
 cd backend
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv .venv-linux
+source .venv-linux/bin/activate
 pip install -r requirements.txt
+alembic upgrade head
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
+> **WSL Tip:** If you also use Windows, keep separate virtual environments (e.g. `.venv-linux` on WSL or a path outside `/mnt/d`). Similarly, `frontend/node_modules` installed on Windows lacks Linux binaries (`@rollup/rollup-linux-x64-gnu`) — run `npm ci` inside WSL before starting Vite on Linux.
+
 **Windows (PowerShell)**:
 ```powershell
-# 1. Start FastAPI Backend
+# 1. Backend setup & startup
 cd backend
-python -m venv venv
-.\venv\Scripts\Activate.ps1
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+alembic upgrade head
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 **Frontend (React / Vite)**:
 ```bash
-# 2. Start React Frontend
+# 2. Start React Frontend (note: Vite runs on port 5173 by default unless configured)
 cd frontend
 npm ci
 npm run dev
 ```
 
-### b) Docker Setup (Recommended)
+**Verification Commands**:
+```bash
+# Backend linting, security & tests (from repo root)
+ruff check backend/app backend/alembic
+black --check backend/alembic
+bandit -r backend/app -s B101
+pytest -q
+
+# Frontend typecheck, build & unit tests
+cd frontend && npm run build && npm test
+```
+
+### d) Docker Setup (Optional)
 
 ```bash
 # Build and start container stack in background
@@ -123,9 +176,6 @@ docker compose up --build -d
 
 # View container logs in real time
 docker compose logs -f
-
-# Rebuild containers after code changes
-docker compose build --no-cache
 
 # Stop and remove containers
 docker compose down
@@ -162,21 +212,16 @@ REDIS_URL="rediss://default:pass@cool-redis.upstash.io:6379"
 GEMINI_API_KEY="AIzaSy..."
 GROQ_API_KEY="gsk_..."
 
-# AWS S3 PDF & Export Storage
+# Optional S3-Compatible PDF & Export Storage
 AWS_REGION="ap-south-1"
 AWS_S3_BUCKET="your-s3-bucket-name"
 
-# JWT & OAuth 2.0 (Google / GitHub)
+# JWT & CORS
 JWT_SECRET_KEY="your-jwt-secret"
-GOOGLE_CLIENT_ID="..."
-GOOGLE_CLIENT_SECRET="..."
-GITHUB_CLIENT_ID="..."
-GITHUB_CLIENT_SECRET="..."
+CORS_ORIGINS="http://localhost:3000,http://localhost:5173"
 
 # Frontend Environment Variables (Vite)
 VITE_API_URL="http://localhost:8000/api/v1"
-VITE_GOOGLE_CLIENT_ID="..."
-VITE_GITHUB_CLIENT_ID="..."
 ```
 
 ---

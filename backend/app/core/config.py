@@ -4,11 +4,13 @@ Assignee Task (Issue #1):
 - Configure BaseSettings loading project attributes and DATABASE_URL from .env file.
 """
 
+import json
 import os
 import secrets
 from pathlib import Path
 
 from dotenv import load_dotenv
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Locate root directory .env file (4 levels up from backend/app/core/config.py)
@@ -18,14 +20,24 @@ ENV_FILE = ROOT_DIR / ".env"
 # Load environment variables from root .env file
 load_dotenv(dotenv_path=ENV_FILE)
 
+_PLACEHOLDER_JWT_SECRETS = frozenset(
+    {
+        "",
+        "<generated_secret_string>",
+        "changeme",
+        "your-jwt-secret",
+        "secret",
+    }
+)
+
 
 def _get_or_persist_jwt_secret() -> str:
-    """Retrieve JWT secret from environment or persist a generated secret across restarts."""
+    """Retrieve JWT secret from environment or persist a generated secret for local dev."""
     env_secret = os.getenv("JWT_SECRET_KEY")
-    if env_secret and env_secret.strip() and env_secret.strip() != "<generated_secret_string>":
+    if env_secret and env_secret.strip() and env_secret.strip() not in _PLACEHOLDER_JWT_SECRETS:
         return env_secret.strip()
 
-    # Persist generated secret so multi-worker processes and restarts share the same key
+    # Persist generated secret so multi-worker dev processes share the same key
     key_file = ROOT_DIR / ".jwt.key"
     try:
         if key_file.exists():
@@ -40,11 +52,31 @@ def _get_or_persist_jwt_secret() -> str:
         return secrets.token_urlsafe(32)
 
 
+def _parse_cors_origins(raw: str) -> list[str]:
+    """Parse comma-separated or JSON-array CORS origins into normalized origin URLs."""
+    text = (raw or "").strip()
+    if not text:
+        return []
+    if text.startswith("["):
+        parsed = json.loads(text)
+        if not isinstance(parsed, list):
+            raise ValueError("CORS_ORIGINS JSON value must be a list of origin strings.")
+        items = [str(item).strip().rstrip("/") for item in parsed]
+    else:
+        items = [item.strip().rstrip("/") for item in text.split(",")]
+    return [item for item in items if item]
+
+
 class Settings(BaseSettings):
     """Application settings and environment variables."""
 
     PROJECT_NAME: str = "Multi-Agent Academic Research Assistant"
     API_V1_STR: str = "/api/v1"
+    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
+    CORS_ORIGINS: str = os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173",
+    )
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
         "postgresql://postgres:postgres@localhost:5432/multi_agent_db",
@@ -80,9 +112,47 @@ class Settings(BaseSettings):
     )
 
     # JWT Authentication Settings
-    JWT_SECRET_KEY: str = _get_or_persist_jwt_secret()
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "")
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+
+    @model_validator(mode="after")
+    def _validate_security_settings(self) -> "Settings":
+        """Enforce explicit JWT secret and CORS origins in production."""
+        origins = _parse_cors_origins(self.CORS_ORIGINS)
+        if "*" in origins:
+            raise ValueError(
+                "CORS_ORIGINS cannot contain wildcard '*' when allow_credentials=True; "
+                "specify explicit origins."
+            )
+        if self.is_production and not origins:
+            raise ValueError(
+                "CORS_ORIGINS must specify at least one explicit origin in production."
+            )
+
+        secret = (self.JWT_SECRET_KEY or "").strip()
+        if self.is_production:
+            if secret in _PLACEHOLDER_JWT_SECRETS or len(secret) < 32:
+                raise ValueError(
+                    "JWT_SECRET_KEY must be explicitly set to a strong secret "
+                    "(at least 32 characters) in production."
+                )
+            self.JWT_SECRET_KEY = secret
+        elif secret in _PLACEHOLDER_JWT_SECRETS:
+            self.JWT_SECRET_KEY = _get_or_persist_jwt_secret()
+        else:
+            self.JWT_SECRET_KEY = secret
+        return self
+
+    @property
+    def is_production(self) -> bool:
+        """Return True when running in a production environment."""
+        return self.ENVIRONMENT.strip().lower() in {"prod", "production"}
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Return normalized list of explicitly allowed frontend origins."""
+        return _parse_cors_origins(self.CORS_ORIGINS)
 
     @property
     def groq_model_candidates(self) -> list[str]:

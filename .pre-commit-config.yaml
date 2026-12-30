@@ -42,7 +42,8 @@ repos:
     hooks:
       - id: pytest-check
         name: Pytest Unit & Integration Tests
-        entry: pytest backend/tests -v
+        entry: >-
+          bash -c 'if [ -x .venv-linux/bin/pytest ]; then exec .venv-linux/bin/pytest backend/tests -v; elif [ -x .venv/bin/pytest ]; then exec .venv/bin/pytest backend/tests -v; else exec pytest backend/tests -v; fi'
         language: system
         pass_filenames: false
         always_run: true

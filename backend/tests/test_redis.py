@@ -117,12 +117,24 @@ async def test_check_redis_connection_failure(monkeypatch: pytest.MonkeyPatch):
 
 @pytest.mark.asyncio
 async def test_close_redis_client(monkeypatch: pytest.MonkeyPatch):
-    """Verify close_redis_client closes connection and clears singleton."""
+    """Verify close_redis_client closes connection via aclose() and clears singleton."""
     mock_client = AsyncMock()
     monkeypatch.setattr(redis_service, "redis_client", mock_client)
 
     await redis_service.close_redis_client()
-    mock_client.close.assert_called_once()
+    mock_client.aclose.assert_awaited_once()
+    assert redis_service.redis_client is None
+
+
+@pytest.mark.asyncio
+async def test_close_redis_client_legacy_close_fallback(monkeypatch: pytest.MonkeyPatch):
+    """Verify close_redis_client falls back to close() when aclose() is absent."""
+    mock_client = MagicMock(spec=["close"])
+    mock_client.close = AsyncMock()
+    monkeypatch.setattr(redis_service, "redis_client", mock_client)
+
+    await redis_service.close_redis_client()
+    mock_client.close.assert_awaited_once()
     assert redis_service.redis_client is None
 
 
@@ -226,21 +238,24 @@ async def test_pubsub_cleanup_resilient_to_unsubscribe_failure():
 
 
 def is_live_redis_available() -> bool:
-    """Check if the configured Redis instance is reachable."""
-    import socket
-    from urllib.parse import urlparse
+    """Check if the configured Redis instance responds to async PING within 1 second."""
+    import asyncio
 
     from app.core.config import settings
 
+    async def _ping() -> bool:
+        client = redis_service.aioredis.from_url(
+            settings.REDIS_URL,
+            socket_connect_timeout=1.0,
+            socket_timeout=1.0,
+        )
+        try:
+            return bool(await client.ping())
+        finally:
+            await client.aclose()
+
     try:
-        parsed = urlparse(settings.REDIS_URL)
-        host = parsed.hostname or "127.0.0.1"
-        port = parsed.port or 6379
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(0.5)
-        result = sock.connect_ex((host, port))
-        sock.close()
-        return result == 0
+        return asyncio.run(_ping())
     except Exception:
         return False
 
